@@ -16,7 +16,7 @@ import { isMagazine } from '@/lib/variant';
 import { getCollection, getEntry } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import SectionHead from '@/components/ui/SectionHead.astro';
-import IslandMap from '@/components/home/IslandMap.astro';
+import IslandScene from '@/components/home/IslandScene.astro';
 import CardTile from '@/components/ui/CardTile.astro';
 import ComboFormula from '@/components/ui/ComboFormula.astro';
 import RankCard from '@/components/ui/RankCard.astro';
@@ -63,7 +63,7 @@ const latestArticles = articles.sort(byUpdatedDesc).slice(0, 6);
         <input id="q" name="q" type="search" placeholder="搜尋：日本刷哪張、外送用什麼卡" />
       </form>
     </div>
-    <IslandMap />
+    <IslandScene />
   </section>
 
   <ComboFormula showCalc={false} />

@@ -1,0 +1,428 @@
+---
+/**
+ * 首頁 3D 回饋島（沿用實驗室「回饋島」原型的 three.js 場景、材質與島形）
+ * - 中央「熱門信用卡本島」：立著熱門卡的 3D 卡片（顏色取自卡片資料），標籤連到信用卡總覽，卡名連到卡片頁
+ * - 四周 10 座主題島：各有對應主題的小物件，標籤與島本身都連到 /topics/[id]/
+ * - 標籤是真的 <a> 連結（搜尋引擎可讀）；沒有 JS 或 WebGL 時退回成一般連結格狀列表
+ */
+import { getCollection, getEntries } from 'astro:content';
+import { published, topRate } from '@/lib/content';
+import { url } from '@/lib/urls';
+import home from '@/data/registries/home.json';
+
+const [topics, articles] = await Promise.all([getCollection('topics'), published('articles')]);
+const sorted = topics.sort((a, b) => a.data.order - b.data.order);
+const count = (id: string) => articles.filter((a) => a.data.primaryTopic.id === id).length;
+const popular = (await getEntries(home.popularCards.map((id) => ({ collection: 'cards' as const, id })))).filter(Boolean);
+
+// 每個主題島上的 3D 小物件
+const BUILD: Record<string, string> = {
+  cashback: 'coins', 'miles-travel': 'plane', overseas: 'globe', 'mobile-pay': 'phone', 'online-shopping': 'boxes',
+  'new-customer': 'bags', 'no-annual-fee': 'doc', 'students-young': 'cap', premium: 'gem', basics: 'books',
+};
+const isles = sorted.map((t) => ({ id: t.id, build: BUILD[t.id] ?? 'coins' }));
+const cards = popular.map((c) => ({ color: c.data.art?.from ?? '#e0501b' }));
+---
+
+<section class="isle3d" aria-labelledby="isle3d-title">
+  <h2 id="isle3d-title" class="sr-only">回饋島地圖：中央是熱門信用卡本島，四周 10 座主題島</h2>
+  <div class="stage" id="isle-stage" data-isles={JSON.stringify(isles)} data-cards={JSON.stringify(cards)}>
+    <div class="labels" id="isle-labels">
+      <div class="main3d" data-key="main">
+        <a class="mainpill" href={url.cards()}>熱門信用卡本島</a>
+        <ul class="cardchips">
+          {popular.map((c) => <li><a href={url.card(c.id)}>{c.data.aliases[0] ?? c.data.name}<b>最高 {topRate(c.data).ratePercent}%</b></a></li>)}
+        </ul>
+      </div>
+      {sorted.map((t) => (
+        <a class="tag3d" data-key={t.id} href={url.topic(t.id)}>
+          <span class="c">{t.data.name}島</span>
+          <span class="n">{count(t.id) > 0 ? `${count(t.id)} 篇攻略` : '主題攻略'}</span>
+        </a>
+      ))}
+    </div>
+    <p class="hint" aria-hidden="true">點島嶼進入主題・左右拖曳轉動視角</p>
+  </div>
+</section>
+
+<style is:global>
+  .isle3d { --top3d: #f8d3c8; --side3d: #e9a08d; --floor: #cfe0f5; --accent3d: #e0501b; --sky3d: #b9cdee; --pill-bg: #ffffff; --pill-ink: #c24515; margin-top: 24px; }
+  @media (prefers-color-scheme: dark) { .isle3d { --top3d: #6b463d; --side3d: #4a2f29; --floor: #232836; --accent3d: #ff7443; --sky3d: #6d88b3; --pill-bg: #1b1513; --pill-ink: #ff8a5c; } }
+  .isle3d .stage { position: relative; width: 100%; border-radius: 26px; overflow: hidden; background: var(--floor); touch-action: pan-y; user-select: none; -webkit-user-select: none; padding: 24px 16px; }
+  .isle3d .stage.gl { aspect-ratio: 1.55 / 1; padding: 0; }
+  .isle3d canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+  .isle3d canvas.hot { cursor: pointer; }
+  .isle3d canvas:active { cursor: grabbing; }
+  /* 沒有 WebGL／JS：一般連結列表 */
+  .isle3d .labels { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  .isle3d .main3d { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; margin-bottom: 8px; }
+  /* 3D 模式：標籤投影到島嶼位置 */
+  .isle3d .stage.gl .labels { position: absolute; inset: 0; pointer-events: none; z-index: 1; display: block; }
+  .isle3d .stage.gl .tag3d, .isle3d .stage.gl .main3d { position: absolute; left: 0; top: 0; width: auto; margin: 0; will-change: transform; }
+  .isle3d .tag3d, .isle3d .main3d a { pointer-events: auto; }
+  .isle3d .tag3d { display: flex; flex-direction: column; align-items: center; gap: 2px; text-decoration: none; }
+  .isle3d .tag3d .c { display: inline-flex; align-items: center; gap: 7px; background: var(--pill-bg); border: 2px solid var(--pill-ink); border-radius: 999px; padding: 4px 14px 4px 10px; font-weight: 900; font-size: 17px; line-height: 1.3; letter-spacing: 0.04em; color: var(--pill-ink); white-space: nowrap; box-shadow: 0 3px 0 var(--pill-ink); transition: background 0.2s, color 0.2s, transform 0.2s; }
+  .isle3d .tag3d .c::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .isle3d .tag3d .n { font-size: 12px; font-weight: 700; color: var(--text); background: color-mix(in srgb, var(--pill-bg) 82%, transparent); padding: 0 8px; border-radius: 999px; }
+  .isle3d .tag3d:hover .c, .isle3d .tag3d.hot .c { background: var(--pill-ink); color: var(--pill-bg); transform: scale(1.06); }
+  .isle3d .tag3d:focus-visible { outline: none; }
+  .isle3d .tag3d:focus-visible .c, .isle3d .main3d a:focus-visible { outline: 3px solid var(--sky3d); outline-offset: 3px; }
+  .isle3d .mainpill { display: inline-block; background: var(--text); color: var(--bg); border-radius: 16px; padding: 7px 22px 8px; font-size: clamp(18px, 1.2rem + 0.6vw, 24px); font-weight: 900; letter-spacing: 0.14em; text-decoration: none; box-shadow: 0 4px 0 var(--accent3d); white-space: nowrap; transition: transform 0.2s; }
+  .isle3d .mainpill:hover, .isle3d .main3d.hot .mainpill { color: var(--bg); transform: scale(1.04); }
+  .isle3d .cardchips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; list-style: none; margin: 0; padding: 0; }
+  .isle3d .cardchips a { display: inline-flex; align-items: baseline; gap: 5px; background: var(--pill-bg); border: 1.5px solid var(--line); border-radius: 999px; padding: 2px 10px; font-size: 12.5px; font-weight: 800; color: var(--text); text-decoration: none; white-space: nowrap; }
+  .isle3d .cardchips a b { color: var(--accent); font-weight: 800; }
+  .isle3d .cardchips a:hover { border-color: var(--accent); }
+  .isle3d .stage.gl .cardchips { max-width: 420px; }
+  .isle3d .hint { display: none; }
+  .isle3d .stage.gl .hint { display: block; position: absolute; left: 16px; bottom: 10px; margin: 0; font-size: 12px; color: var(--muted); z-index: 2; pointer-events: none; }
+  @media (max-width: 640px) {
+    .isle3d .stage.gl { aspect-ratio: 0.5 / 1; border-radius: 20px; }
+    .isle3d .tag3d .c { font-size: 13.5px; padding: 2px 9px 2px 7px; gap: 5px; box-shadow: 0 2px 0 var(--pill-ink); }
+    .isle3d .stage.gl .hint { display: none; }
+    .isle3d .tag3d .c::before { width: 6px; height: 6px; }
+    .isle3d .tag3d .n { font-size: 11px; }
+    .isle3d .mainpill { font-size: 17px; padding: 5px 16px 6px; letter-spacing: 0.1em; }
+    .isle3d .stage.gl .cardchips { max-width: 290px; }
+    .isle3d .cardchips a { font-size: 11.5px; padding: 1px 8px; }
+  }
+</style>
+
+<script is:inline src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+<script is:inline>
+window.addEventListener('DOMContentLoaded', () => {
+  const stage = document.getElementById('isle-stage');
+  const labelsEl = document.getElementById('isle-labels');
+  if (!stage || !window.THREE) return;
+  try { if (!document.createElement('canvas').getContext('webgl')) return; } catch (e) { return; }
+  const T = THREE;
+  const ISLES = JSON.parse(stage.dataset.isles), CARDS = JSON.parse(stage.dataset.cards);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const LBL = {};
+  labelsEl.querySelectorAll('[data-key]').forEach((el) => { LBL[el.dataset.key] = el; });
+
+  const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setClearColor(0x000000, 0);
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+  renderer.outputEncoding = T.sRGBEncoding;
+  stage.classList.add('gl');
+  stage.insertBefore(renderer.domElement, labelsEl);
+  renderer.domElement.setAttribute('aria-hidden', 'true');
+
+  const scene = new T.Scene();
+  const camera = new T.PerspectiveCamera(30, 1, 1, 400);
+  const world = new T.Group(); scene.add(world);
+  scene.add(new T.HemisphereLight(0xffffff, 0xf0cfc4, 0.85));
+  const sun = new T.DirectionalLight(0xffffff, 1.05);
+  sun.position.set(8, 18, 11); sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0012; sun.shadow.normalBias = 0.02;
+  Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 60 });
+  scene.add(sun);
+
+  const css = (n, d) => getComputedStyle(stage).getPropertyValue(n).trim() || d;
+  const col = (h) => new T.Color(h).convertSRGBToLinear();
+  const std = (h, o) => new T.MeshStandardMaterial(Object.assign({ color: col(h), roughness: 0.72, metalness: 0 }, o || {}));
+  const M = {
+    white: std('#ffffff'), whiteD: std('#ffffff', { side: T.DoubleSide }), ink: std('#4a3a35'), kraft: std('#e3b386'),
+    chip: std('#f2c462', { roughness: 0.45, metalness: 0.25 }), green: std('#7fbf8a'), red: std('#e8553a'), cream: std('#fff1d6'),
+    gray: std('#cfc6c2'), sand: std('#f6e2c2', { roughness: 0.95 }), leaf: std('#86c48f'), leaf2: std('#6fb07c'), trunk: std('#b8865a'),
+    foam: new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.65, depthWrite: false }),
+    accent: std('#e0501b'), sky: std('#b9cdee'), side: std('#e9a08d'), floor: std('#cfe0f5', { roughness: 1 }), purple: std('#8b7bd8'),
+  };
+  let LAND = col('#f8d3c8'), ACC = col('#e0501b'), needs = true;
+  function theme() {
+    LAND = col(css('--top3d', '#f8d3c8')); ACC = col(css('--accent3d', '#e0501b'));
+    M.accent.color.copy(ACC); M.sky.color.copy(col(css('--sky3d', '#b9cdee')));
+    M.side.color.copy(col(css('--side3d', '#e9a08d'))); M.floor.color.copy(col(css('--floor', '#cfe0f5')));
+    needs = true;
+  }
+
+  const add = (p, geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = true; m.receiveShadow = true; p.add(m); return m; };
+  const B = (w, h, d) => new T.BoxGeometry(w, h, d);
+  const Cy = (a, b, h, s = 20) => new T.CylinderGeometry(a, b, h, s);
+  const Sp = (r, w = 14, h = 10) => new T.SphereGeometry(r, w, h);
+  const Tor = (r, t, arc = Math.PI * 2) => new T.TorusGeometry(r, t, 8, 24, arc);
+  const grp = (p, x, y, z, ry = 0) => { const g = new T.Group(); g.position.set(x, y, z); g.rotation.y = ry; p.add(g); return g; };
+
+  // 不規則島形：橢圓加上正弦起伏，再用 Catmull-Rom 平滑（與實驗室原型相同）
+  function blob(rx, rz, seed, s) {
+    const p = [];
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, r = 1 + 0.1 * Math.sin(a * 2 + seed) + 0.06 * Math.sin(a * 3 + seed * 1.7) + 0.04 * Math.sin(a * 5 + seed * 0.6);
+      p.push(new T.Vector3(Math.cos(a) * rx * r * s, 0, Math.sin(a) * rz * r * s)); }
+    return new T.CatmullRomCurve3(p, true, 'centripetal').getPoints(84).slice(0, -1).map((v) => new T.Vector2(v.x, -v.z));
+  }
+  function slab(pts, depth, bv, y) {
+    const g = new T.ExtrudeGeometry(new T.Shape(pts), { depth, bevelEnabled: true, bevelThickness: bv, bevelSize: bv, bevelSegments: 3, curveSegments: 1 });
+    g.rotateX(-Math.PI / 2); g.translate(0, y + bv, 0); return g;
+  }
+  const TOP = 0.46;
+  function island(parent, rx, rz, seed) {
+    const g = new T.Group(); parent.add(g);
+    const sand = new T.Mesh(slab(blob(rx, rz, seed, 1.1), 0.1, 0.05, 0), M.sand); sand.receiveShadow = true; sand.castShadow = true; g.add(sand);
+    const top = new T.MeshStandardMaterial({ color: LAND.clone(), roughness: 0.85 });
+    const land = new T.Mesh(slab(blob(rx, rz, seed, 1), 0.2, 0.07, 0.12), [top, M.side]); land.receiveShadow = true; land.castShadow = true; g.add(land);
+    const sh = new T.Shape(blob(rx, rz, seed, 1.3)); sh.holes.push(new T.Path(blob(rx, rz, seed, 1.18)));
+    const fg = new T.ShapeGeometry(sh); fg.rotateX(-Math.PI / 2);
+    const foam = new T.Mesh(fg, M.foam); foam.position.y = 0.01; g.add(foam);
+    return { g, top };
+  }
+  function tree(p, x, y, z, s = 1) {
+    add(p, Cy(0.05 * s, 0.07 * s, 0.36 * s, 8), M.trunk, x, y + 0.18 * s, z);
+    add(p, new T.IcosahedronGeometry(0.27 * s, 0), M.leaf, x, y + 0.47 * s, z);
+    add(p, new T.IcosahedronGeometry(0.18 * s, 0), M.leaf2, x + 0.04 * s, y + 0.68 * s, z - 0.02 * s);
+  }
+  const coinStack = (g, x, y, z, n) => { for (let i = 0; i < n; i++) add(g, Cy(0.2, 0.2, 0.06, 22), M.chip, x + (i % 2) * 0.015, y + 0.03 + i * 0.065, z); };
+
+  // 主題島小物件：原型既有的 plane／phone／boxes／bags／doc，加上 coins／globe／cap／gem／books
+  const BUILD = {
+    boxes(g, y) {
+      const box = (w, h, d, x, yy, z, ry) => { const b = grp(g, x, yy, z, ry); add(b, B(w, h, d), M.kraft, 0, h / 2, 0); add(b, B(w * 0.2, h + 0.012, d + 0.012), M.accent, 0, h / 2, 0); add(b, B(w * 0.5, 0.012, d * 0.25), M.white, w * 0.18, h + 0.008, d * 0.22); return b; };
+      box(0.95, 0.62, 0.8, 0.4, y, 0.05, 0.15); box(0.72, 0.48, 0.62, 0.37, y + 0.62, 0.05, -0.35); box(0.55, 0.38, 0.5, 1.1, y, 0.5, 0.6);
+    },
+    plane(g, y) {
+      const p = grp(g, 0.15, y + 1, 0.05, 0.55); p.rotation.z = 0.1;
+      add(p, Cy(0.15, 0.15, 1.3, 18), M.sky, 0, 0, 0, 0, 0, Math.PI / 2); add(p, Sp(0.15, 18, 12), M.sky, 0.65, 0, 0);
+      add(p, new T.ConeGeometry(0.15, 0.42, 18), M.sky, -0.86, 0, 0, 0, 0, Math.PI / 2);
+      add(p, B(0.4, 0.035, 1.7), M.accent, 0.05, -0.03, 0); add(p, B(0.24, 0.36, 0.035), M.accent, -0.84, 0.2, 0); add(p, B(0.2, 0.03, 0.6), M.accent, -0.86, 0.04, 0);
+      for (let i = 0; i < 4; i++) { add(p, Sp(0.035, 8, 6), M.white, 0.38 - i * 0.22, 0.07, 0.138); add(p, Sp(0.035, 8, 6), M.white, 0.38 - i * 0.22, 0.07, -0.138); }
+      g.userData.fly = p; g.userData.flyH = 1;
+      const s = grp(g, 1, y, 0.42, -0.3); add(s, B(0.62, 0.8, 0.32), M.sky, 0, 0.4, 0); add(s, B(0.63, 0.09, 0.33), M.accent, 0, 0.52, 0); add(s, Tor(0.12, 0.03, Math.PI), M.ink, 0, 0.8, 0);
+    },
+    bags(g, y) {
+      [[0, -0.1, M.accent, 0.8, 0.62, -0.25], [0.8, 0.15, M.sky, 0.62, 0.55, 0.35], [0.4, 0.6, M.white, 0.5, 0.46, -0.45]].forEach(([x, z, m, h, w, ry]) => {
+        const b = grp(g, x, y, z, ry); add(b, B(w, h, 0.26), m, 0, h / 2, 0); add(b, Tor(0.13, 0.026, Math.PI), M.ink, 0, h, 0);
+        add(b, B(w * 0.4, w * 0.4, 0.012), m === M.white ? M.accent : M.white, 0, h * 0.5, 0.135);
+      });
+      const gift = grp(g, 1.15, y, -0.45, 0.2); add(gift, B(0.36, 0.3, 0.36), M.white, 0, 0.15, 0); add(gift, B(0.08, 0.31, 0.37), M.accent, 0, 0.15, 0); add(gift, B(0.37, 0.31, 0.08), M.accent, 0, 0.15, 0);
+      add(gift, Tor(0.07, 0.025), M.accent, -0.05, 0.32, 0, 0, 0.5, 0); add(gift, Tor(0.07, 0.025), M.accent, 0.05, 0.32, 0, 0, -0.5, 0);
+    },
+    phone(g, y) {
+      const p = grp(g, 0.15, y, 0, -0.25);
+      add(p, B(0.52, 0.08, 0.36), M.ink, 0, 0.04, 0.05);
+      const body = new T.Group(); body.position.set(0, 0.08, 0); body.rotation.x = -0.15; p.add(body);
+      add(body, B(0.68, 1.28, 0.1), M.ink, 0, 0.64, 0); add(body, B(0.6, 1.14, 0.012), M.sky, 0, 0.66, 0.056);
+      add(body, Cy(0.16, 0.16, 0.012, 22), M.accent, 0, 0.78, 0.063, Math.PI / 2, 0, 0); add(body, B(0.26, 0.05, 0.012), M.white, 0, 0.46, 0.063);
+      [0.42, 0.62, 0.82].forEach((r) => add(g, Tor(r, 0.035, Math.PI / 2), M.accent, 0.35, y + 0.9, 0, 0, -0.25, -Math.PI / 4));
+      const c = grp(g, -0.55, y + 0.95, 0.3, 0.3); c.rotation.z = 0.55; add(c, B(0.64, 0.04, 0.4), M.accent, 0, 0, 0); add(c, B(0.14, 0.045, 0.1), M.chip, -0.18, 0.002, -0.06);
+      g.userData.fly = c; g.userData.flyH = 0.95;
+      coinStack(g, 1.1, y, 0.55, 4);
+    },
+    doc(g, y) {
+      const d = grp(g, 0.2, y, 0, 0.25);
+      const b = new T.Group(); b.position.set(0, 0.56, 0); b.rotation.x = -0.5; d.add(b);
+      add(b, B(0.86, 1.06, 0.05), M.kraft, 0, 0, 0); add(b, B(0.72, 0.9, 0.012), M.white, 0, -0.04, 0.03); add(b, B(0.32, 0.1, 0.07), M.ink, 0, 0.5, 0.03);
+      for (let i = 0; i < 3; i++) add(b, B(0.44, 0.035, 0.012), M.gray, -0.06, 0.24 - i * 0.15, 0.04);
+      add(b, B(0.15, 0.05, 0.014), M.accent, -0.12, -0.27, 0.042, 0, 0, -0.75); add(b, B(0.32, 0.05, 0.014), M.accent, 0.04, -0.2, 0.042, 0, 0, 0.85);
+      add(d, B(0.06, 0.62, 0.06), M.ink, 0, 0.3, -0.3, 0.55, 0, 0);
+      [[1.05, 0.5, 5], [1.15, -0.25, 3]].forEach(([x, z, n]) => coinStack(g, x, y, z, n));
+    },
+    coins(g, y) {
+      [[0.1, 0.1, 7], [0.62, -0.25, 5], [0.95, 0.4, 3], [-0.3, 0.55, 4]].forEach(([x, z, n]) => coinStack(g, x, y, z, n));
+      const big = grp(g, 0.45, y + 0.62, 0.55, -0.35);
+      add(big, Cy(0.42, 0.42, 0.08, 30), M.chip, 0, 0, 0, Math.PI / 2, 0, 0); add(big, Tor(0.3, 0.035), M.accent, 0, 0, 0.045);
+      add(big, B(0.07, 0.34, 0.02), M.accent, 0, 0, 0.05);
+      g.userData.fly = big; g.userData.flyH = 0.62;
+    },
+    globe(g, y) {
+      const x = 0.25;
+      add(g, Cy(0.28, 0.34, 0.08, 22), M.ink, x, y + 0.04, 0); add(g, Cy(0.03, 0.03, 0.3, 8), M.ink, x, y + 0.22, 0);
+      const gl = grp(g, x, y + 0.95, 0, 0);
+      add(gl, Sp(0.58, 26, 18), M.sky, 0, 0, 0);
+      [[0.3, 0.25, 0.42], [-0.35, 0.1, 0.38], [0.05, -0.3, 0.48], [-0.1, 0.42, 0.3]].forEach(([a, b, c]) => add(gl, Sp(0.16, 10, 8), M.green, a, b, c));
+      add(gl, Tor(0.68, 0.03, Math.PI * 2), M.accent, 0, 0, 0, Math.PI / 2.3, 0, 0.35);
+      g.userData.spin = gl;
+      const s = grp(g, 1.15, y, 0.45, -0.3); add(s, B(0.6, 0.78, 0.32), M.accent, 0, 0.39, 0); add(s, B(0.61, 0.08, 0.33), M.white, 0, 0.5, 0); add(s, Tor(0.12, 0.03, Math.PI), M.ink, 0, 0.78, 0);
+    },
+    cap(g, y) {
+      const stack = [[M.accent, 1.0, 0.18, 0.66], [M.sky, 0.92, 0.17, 0.62], [M.white, 0.86, 0.16, 0.6]];
+      let h = y; stack.forEach(([m, w, t, d], i) => { add(g, B(w, t, d), m, 0.3, h + t / 2, 0.05, 0, i * 0.18 - 0.1, 0); h += t; });
+      const cp = grp(g, 0.3, h, 0.05, 0.55);
+      add(cp, Cy(0.3, 0.34, 0.2, 20), M.ink, 0, 0.1, 0); add(cp, B(0.82, 0.04, 0.82), M.ink, 0, 0.22, 0);
+      add(cp, Sp(0.05, 8, 6), M.chip, 0, 0.25, 0); add(cp, Cy(0.012, 0.012, 0.34, 6), M.chip, 0.38, 0.06, 0.38); add(cp, Sp(0.05, 8, 6), M.chip, 0.38, -0.12, 0.38);
+      const pen = grp(g, 1.15, y, 0.5, 0.6); add(pen, Cy(0.04, 0.04, 0.8, 8), M.chip, 0, 0.04, 0, 0, 0, Math.PI / 2); add(pen, new T.ConeGeometry(0.04, 0.12, 8), M.ink, 0.46, 0.04, 0, 0, 0, -Math.PI / 2);
+    },
+    gem(g, y) {
+      add(g, Cy(0.42, 0.5, 0.32, 8), M.white, 0.3, y + 0.16, 0); add(g, Cy(0.44, 0.44, 0.05, 8), M.accent, 0.3, y + 0.33, 0);
+      const gm = grp(g, 0.3, y + 1.0, 0, 0);
+      const gem = add(gm, new T.OctahedronGeometry(0.42, 0), std('#9fc3ff', { roughness: 0.25, metalness: 0.15 }), 0, 0, 0); gem.scale.set(1, 1.3, 1);
+      g.userData.fly = gm; g.userData.flyH = 1.0; g.userData.spin = gm;
+      [[1.1, 0.4], [-0.35, 0.6], [1.0, -0.4]].forEach(([x, z], i) => { const s = add(g, new T.OctahedronGeometry(0.15, 0), i === 1 ? M.accent : M.purple, x, y + 0.15, z); s.scale.y = 1.3; });
+    },
+    books(g, y) {
+      add(g, B(1.3, 0.06, 0.86), M.accent, 0.3, y + 0.03, 0.05, 0, 0.2, 0);
+      const pages = grp(g, 0.3, y + 0.07, 0.05, 0.2);
+      add(pages, B(0.6, 0.05, 0.78), M.white, -0.31, 0.06, 0, 0, 0, 0.14); add(pages, B(0.6, 0.05, 0.78), M.white, 0.31, 0.06, 0, 0, 0, -0.14);
+      for (let i = 0; i < 3; i++) { add(pages, B(0.4, 0.012, 0.03), M.gray, -0.31, 0.11, -0.2 + i * 0.18, 0, 0, 0.14); add(pages, B(0.4, 0.012, 0.03), M.gray, 0.31, 0.11, -0.2 + i * 0.18, 0, 0, -0.14); }
+      [[M.sky, 0.16], [M.kraft, 0.14], [M.ink, 0.15]].reduce((hh, [m, t], i) => { add(g, B(0.62, t, 0.44), m, 1.2, hh + t / 2, -0.45, 0, i * 0.25, 0); return hh + t; }, y);
+    },
+  };
+
+  // 中央本島：熱門卡立在島上，每張卡輕輕浮動
+  function cardsProp(g, y) {
+    const n = CARDS.length, gap = 1.25, x0 = -((n - 1) * gap) / 2;
+    const fly = [];
+    CARDS.forEach((c, i) => {
+      const holder = grp(g, x0 + i * gap, y, 0.1 + Math.abs(i - (n - 1) / 2) * -0.18, (i - (n - 1) / 2) * -0.16);
+      add(holder, Cy(0.16, 0.2, 0.08, 16), M.ink, 0, 0.04, 0);
+      const card = grp(holder, 0, 0.62, 0, 0); card.rotation.x = -0.18;
+      add(card, B(1.08, 0.68, 0.04), std(c.color, { roughness: 0.45, metalness: 0.1 }), 0, 0, 0);
+      add(card, B(0.18, 0.13, 0.02), M.chip, -0.32, 0.04, 0.025); add(card, B(1.08, 0.05, 0.012), M.white, 0, -0.2, 0.025);
+      add(card, B(0.26, 0.05, 0.012), M.white, 0.3, 0.2, 0.025);
+      fly.push({ o: card, base: 0.62, ph: i * 0.9 });
+    });
+    g.userData.cards = fly;
+    tree(g, -3.0, y, -0.9, 1.15); tree(g, -2.6, y, 0.9, 0.85); tree(g, 2.9, y, -0.8, 1.05); tree(g, 2.7, y, 0.95, 0.8);
+    coinStack(g, -2.0, y, 1.25, 4); coinStack(g, 2.05, y, 1.3, 3);
+    add(g, new T.DodecahedronGeometry(0.14, 0), M.gray, 1.6, y + 0.07, -1.35);
+  }
+
+  const islands = {};
+  const main = island(world, 3.6, 2.35, 0.8);
+  cardsProp(main.g, TOP);
+  main.g.traverse((o) => { o.userData.key = 'main'; });
+  islands.main = Object.assign(main, { key: 'main', lift: 0, phase: 0, col: LAND.clone(), s: 1, rx: 3.6, rz: 2.35 });
+  ISLES.forEach((it, i) => {
+    const I = island(world, 1.85, 1.3, i * 1.9 + 0.5);
+    (BUILD[it.build] || BUILD.coins)(I.g, TOP);
+    tree(I.g, -1.15, TOP, -0.3, 1); tree(I.g, -1.35, TOP, 0.35, 0.72);
+    add(I.g, new T.DodecahedronGeometry(0.12, 0), M.gray, -0.8, TOP + 0.06, 0.85);
+    I.g.traverse((o) => { o.userData.key = it.id; });
+    islands[it.id] = Object.assign(I, { key: it.id, lift: 0, phase: i * 0.7, col: LAND.clone(), rx: 1.85, rz: 1.3 });
+  });
+  const floor = new T.Mesh(new T.PlaneGeometry(200, 200), M.floor); floor.rotation.x = -Math.PI / 2; floor.position.y = -0.08; floor.receiveShadow = true; scene.add(floor);
+
+  // 版面：桌機小島環繞本島；手機改成上下較長的環形
+  const KEYS = ISLES.map((it) => it.id);
+  const ROT = [0.3, -0.25, 0.15, -0.4, 0.2, -0.1, 0.35, -0.3, 0.1, 0.25], SCL = [1, 0.94, 1.04, 0.96, 1.02, 0.92, 1, 1.04, 0.95, 1];
+  function spots(m) {
+    const out = {}, n = KEYS.length;
+    KEYS.forEach((k, i) => {
+      if (m === 'wide') {
+        const a = -Math.PI / 2 + (i + 0.5) / n * Math.PI * 2;
+        out[k] = [Math.cos(a) * 8.4, Math.sin(a) * 5.6];
+      } else {
+        // 手機：本島在最上方，主題島兩欄錯落往下排
+        const side = i % 2 === 0 ? -1 : 1, row = Math.floor(i / 2);
+        out[k] = [side * 2.35, 0.5 + row * 3.5 + (side > 0 ? 1.2 : 0)];
+      }
+    });
+    return out;
+  }
+  let mode = '', w = 1, h = 1, rot = 0, L = {};
+  const camT = new T.Vector3(), desT = new T.Vector3(); let camD = 40, desD = 40, camInit = false;
+  const dirOf = () => new T.Vector3(mode === 'tall' ? 0.08 : 0.3, mode === 'tall' ? 1.7 : 1.05, 1.0).normalize();
+  const MAINPOS = { wide: [0, 0], tall: [0, -8.6] };
+  const mainLabelZ = () => (mode === 'tall' ? 2.3 : 2.05);
+  function fit(target, pts, anc, labH) {
+    const dir = dirOf(); let lo = 3, hi = 200;
+    for (let i = 0; i < 28; i++) {
+      const d = (lo + hi) / 2; camera.position.copy(target).addScaledVector(dir, d); camera.lookAt(target); camera.updateMatrixWorld();
+      const ok = pts.every((p) => { const q = p.clone().project(camera); return Math.abs(q.x) < 0.95 && Math.abs(q.y) < 0.94; })
+        && anc.every((p) => { const q = p.clone().project(camera); return q.y > -0.9 && q.y < 1 - 2 * labH / h && Math.abs(q.x) < 0.86; });
+      if (ok) hi = d; else lo = d;
+    }
+    return hi;
+  }
+  const boxPts = (x, z, rx, rz, pts) => [-rx, rx].forEach((dx) => [-rz, rz].forEach((dz) => [0, 1.4].forEach((y) => pts.push(new T.Vector3(x + dx, y, z + dz)))));
+  function aim() {
+    const pts = [], anc = [];
+    const [mx, mz] = MAINPOS[mode], ms = islands.main.s;
+    boxPts(mx, mz, 3.9 * ms, 2.6 * ms, pts); anc.push(new T.Vector3(mx, TOP, mz + mainLabelZ() * ms));
+    let zMin = mz - 2.6 * ms, zMax = mz + 2.6 * ms;
+    KEYS.forEach((k) => { const [x, z] = L[k], sc = islands[k].s; boxPts(x, z, 2.1 * sc, 1.6 * sc, pts); anc.push(new T.Vector3(x, TOP, z + 1.0 * sc)); zMin = Math.min(zMin, z - 1.6 * sc); zMax = Math.max(zMax, z + 1.6 * sc); });
+    desT.set(0, 0.4, mode === 'tall' ? (zMin + zMax) / 2 + 0.6 : 0.5);
+    desD = fit(desT, pts, anc, (w < 640 ? 46 : 58));
+    if (!camInit) { camT.copy(desT); camD = desD; camInit = true; }
+    needs = true;
+  }
+  function layout() {
+    const m = w < 640 ? 'tall' : 'wide';
+    if (m !== mode) {
+      mode = m; L = spots(m);
+      islands.main.s = m === 'tall' ? 0.95 : 1; islands.main.g.scale.setScalar(islands.main.s);
+      islands.main.g.position.set(MAINPOS[m][0], 0, MAINPOS[m][1]);
+      KEYS.forEach((k, i) => { const I = islands[k]; I.g.position.set(L[k][0], 0, L[k][1]); I.g.rotation.y = ROT[i % ROT.length] * (m === 'tall' ? 0.5 : 1); I.s = SCL[i % SCL.length] * (m === 'tall' ? 0.86 : 1); I.g.scale.setScalar(I.s); });
+    }
+    aim();
+  }
+  function resize() {
+    const r = stage.getBoundingClientRect(); w = Math.max(1, r.width); h = Math.max(1, r.height);
+    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); layout();
+  }
+  new ResizeObserver(resize).observe(stage); resize();
+
+  // 懸停、點選（進入主題頁）、左右拖曳轉動視角
+  const ray = new T.Raycaster(), ptr = new T.Vector2(); let hover = null, down = null;
+  const meshes = []; world.traverse((o) => { if (o.isMesh && o.material !== M.foam) meshes.push(o); });
+  const hrefOf = (k) => { const el = LBL[k]; if (!el) return null; return el.tagName === 'A' ? el.href : el.querySelector('.mainpill')?.href; };
+  function pick(e) {
+    const r = renderer.domElement.getBoundingClientRect();
+    ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ptr, camera);
+    const hit = ray.intersectObjects(meshes, false)[0];
+    return hit ? hit.object.userData.key : null;
+  }
+  const setHover = (k) => { if (k === hover) return; if (hover && LBL[hover]) LBL[hover].classList.remove('hot'); hover = k; if (k && LBL[k]) LBL[k].classList.add('hot'); cv.classList.toggle('hot', !!k); needs = true; };
+  const cv = renderer.domElement;
+  cv.addEventListener('pointerdown', (e) => { down = { x: e.clientX, rot, drag: false }; });
+  cv.addEventListener('pointermove', (e) => {
+    if (down && (e.buttons || e.pointerType === 'touch')) {
+      const dx = e.clientX - down.x;
+      if (Math.abs(dx) > 6) { down.drag = true; rot = Math.max(-0.45, Math.min(0.45, down.rot - dx * 0.004)); needs = true; }
+      return;
+    }
+    setHover(pick(e));
+  });
+  window.addEventListener('pointerup', (e) => {
+    if (down && !down.drag && e.target === cv) { const k = pick(e); const href = k && hrefOf(k); if (href) location.href = href; }
+    down = null;
+  });
+  cv.addEventListener('pointerleave', () => setHover(null));
+  Object.entries(LBL).forEach(([k, el]) => {
+    el.addEventListener('pointerenter', () => setHover(k));
+    el.addEventListener('pointerleave', () => setHover(null));
+    el.addEventListener('focusin', () => setHover(k));
+    el.addEventListener('focusout', () => setHover(null));
+  });
+
+  let visible = true;
+  new IntersectionObserver((es) => { visible = es[0].isIntersecting; }).observe(stage);
+  const v = new T.Vector3(), tmp = new T.Color(), Y = new T.Vector3(0, 1, 0), clock = new T.Clock();
+  const ease = (a, b, k) => (reduce ? b : a + (b - a) * k);
+  function place(el, x, y, z) {
+    v.set(x, y, z); v.project(camera);
+    // 手機：標籤從上緣對齊、掛在島的下方，避免蓋住島
+    const ay = mode === 'tall' ? (el.classList.contains('main3d') ? '0%' : '-12%') : '-50%';
+    el.style.transform = `translate(${((v.x + 1) / 2 * w).toFixed(1)}px,${((1 - v.y) / 2 * h).toFixed(1)}px) translate(-50%,${ay})`;
+    el.style.zIndex = String(1000 - Math.round(v.z * 500));
+  }
+  function frame() {
+    requestAnimationFrame(frame);
+    if (!visible) return;
+    const t = clock.getElapsedTime(); let moving = !reduce;
+    if (camT.distanceTo(desT) > 0.001 || Math.abs(camD - desD) > 0.001) { camT.lerp(desT, reduce ? 1 : 0.08); camD = ease(camD, desD, 0.08); moving = true; }
+    camera.position.copy(camT).addScaledVector(dirOf().applyAxisAngle(Y, rot), camD); camera.lookAt(camT); camera.updateMatrixWorld();
+    Object.values(islands).forEach((I) => {
+      const lt = hover === I.key ? (I.key === 'main' ? 0.12 : 0.22) : 0;
+      if (Math.abs(I.lift - lt) > 0.002) { I.lift = ease(I.lift, lt, 0.14); moving = true; } else I.lift = lt;
+      tmp.copy(LAND).lerp(ACC, hover === I.key && I.key !== 'main' ? 0.55 : 0);
+      if (Math.abs(I.col.r - tmp.r) + Math.abs(I.col.g - tmp.g) + Math.abs(I.col.b - tmp.b) > 0.002) { I.col.lerp(tmp, reduce ? 1 : 0.12); moving = true; } else I.col.copy(tmp);
+      I.top.color.copy(I.col);
+      I.g.position.y = I.lift;
+      const u = I.g.userData;
+      if (!reduce) {
+        if (u.fly) u.fly.position.y = TOP + u.flyH + Math.sin(t * 1.6 + I.phase) * 0.08;
+        if (u.spin) u.spin.rotation.y = t * 0.5;
+        if (u.cards) u.cards.forEach((c) => { c.o.position.y = c.base + Math.sin(t * 1.4 + c.ph) * 0.06; });
+      }
+      const p = I.g.position, sc = I.s || 1;
+      const el = LBL[I.key];
+      if (el) place(el, p.x, p.y + TOP * sc, p.z + (I.key === 'main' ? mainLabelZ() : 1.0) * sc);
+    });
+    if (moving || needs) { renderer.render(scene, camera); needs = false; }
+  }
+  theme(); frame();
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', theme);
+});
+</script>

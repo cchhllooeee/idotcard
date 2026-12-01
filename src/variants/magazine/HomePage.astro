@@ -14,7 +14,7 @@
  */
 import { getCollection, getEntry } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import IslandMap from '@/components/home/IslandMap.astro';
+import IslandScene from '@/components/home/IslandScene.astro';
 import PostCard from '@/components/magazine/PostCard.astro';
 import RankList from '@/components/magazine/RankList.astro';
 import CardTile from '@/components/ui/CardTile.astro';
@@ -57,7 +57,7 @@ const latestNews = news.sort(byUpdatedDesc).slice(0, 4);
         <input id="q" name="q" type="search" placeholder="搜尋：日本刷哪張、外送用什麼卡" />
       </form>
     </div>
-    <IslandMap />
+    <IslandScene />
   </section>
 
   <div class="mz-home-top mz-section">
