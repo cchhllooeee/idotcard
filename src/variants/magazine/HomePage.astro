@@ -2,17 +2,19 @@
 /**
  * magazine 版首頁
  * 1. 主題圖示分類列（在頁首）
- * 2. 主視覺輪播（人工編排）＋ 右側人氣排行（本週／累計）
- * 3. 編輯部推薦（封面卡網格）
- * 4. 最新優惠情報（附剩餘天數）
- * 5. 依銀行找卡
- * 6. 熱門信用卡
- * 7. 權益快訊
- * 8. 信任說明
+ * 2. 標題 i dot CARD 愛搭卡（副標小）＋ CTA（試算頁、信用卡總覽）＋ 搜尋
+ * 3. 島嶼地圖：中央熱門信用卡本島，四周主題小島連到 /topics/[id]/（與 normal 版共用元件）
+ * 4. 編輯部推薦（封面卡網格）＋ 右側人氣排行（本週／累計）
+ * 5. 搭卡公式（不含試算按鈕，試算由標題區 CTA 導到試算頁）
+ * 6. 最新優惠情報（附剩餘天數）
+ * 7. 依銀行找卡
+ * 8. 熱門信用卡
+ * 9. 權益快訊
+ * 10. 信任說明
  */
 import { getCollection, getEntry } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import Cover from '@/components/magazine/Cover.astro';
+import IslandMap from '@/components/home/IslandMap.astro';
 import PostCard from '@/components/magazine/PostCard.astro';
 import RankList from '@/components/magazine/RankList.astro';
 import CardTile from '@/components/ui/CardTile.astro';
@@ -20,6 +22,7 @@ import ComboFormula from '@/components/ui/ComboFormula.astro';
 import { byUpdatedDesc, daysUntil, displayDate, isOfferActive, published } from '@/lib/content';
 import { toPostCard } from '@/lib/magazine';
 import { url } from '@/lib/urls';
+import { SITE } from '@/lib/site';
 import home from '@/data/registries/home.json';
 
 interface Props { title: string; description: string; jsonLd: object }
@@ -30,7 +33,7 @@ const [articles, offers, banks, cards, news] = await Promise.all([
 ]);
 const byId = new Map(articles.map((a) => [a.id, a]));
 const pick = async (ids: string[]) => Promise.all(ids.map((id) => byId.get(id)).filter((a): a is NonNullable<typeof a> => !!a).map(toPostCard));
-const [hero, picks, week, all] = await Promise.all([pick(home.hero), pick(home.editorPicks), pick(home.popularWeek), pick(home.popularAll)]);
+const [picks, week, all] = await Promise.all([pick(home.editorPicks), pick(home.popularWeek), pick(home.popularAll)]);
 const activeOffers = await Promise.all(offers.filter(isOfferActive).sort((a, b) => a.data.validThrough.getTime() - b.data.validThrough.getTime()).slice(0, 4)
   .map(async (o) => ({ o, card: (await getEntry('cards', o.data.card.id))! })));
 const bankCounts = banks.map((b) => ({ b, n: cards.filter((c) => c.data.bank.id === b.id).length })).filter((x) => x.n > 0).sort((x, y) => y.n - x.n);
@@ -38,34 +41,36 @@ const latestNews = news.sort(byUpdatedDesc).slice(0, 4);
 ---
 
 <BaseLayout {title} {description} path="/" {jsonLd} width="wide">
-  <h1 class="sr-only">{title}：{description}</h1>
+  <section class="home-hero">
+    <h1 class="home-title">
+      <span class="sr-only">i dot CARD 愛搭卡</span>
+      <span class="ht-wm" aria-hidden="true"><span class="ii">ı<i class="tittle"></i></span><span class="dot">dot</span><span class="cd">CARD</span></span>
+      <span class="ht-zh" aria-hidden="true">愛搭卡</span>
+    </h1>
+    <p class="home-tagline">{SITE.tagline}</p>
+    <p class="home-lead">選一座島，看那個消費場景該怎麼搭卡；每張卡的回饋都對照銀行官網，附資料核對日期。</p>
+    <div class="home-actions">
+      <a class="mz-btn" href={url.tool('rewards-calculator')}>試算我的回饋 →</a>
+      <a class="mz-more" href={url.cards()}>看全部信用卡</a>
+      <form class="search-box home-search" action="/search/" method="get" role="search">
+        <label class="sr-only" for="q">搜尋信用卡、銀行或問題</label>
+        <input id="q" name="q" type="search" placeholder="搜尋：日本刷哪張、外送用什麼卡" />
+      </form>
+    </div>
+    <IslandMap />
+  </section>
 
-  <div class="mz-home-top">
-    <section class="mz-hero" aria-label="精選文章">
-      <div class="mz-hero-track">
-        {hero.map((p, i) => (
-          <article class="mz-slide" id={`slide-${i + 1}`}>
-            <Cover topicId={p.topic.id} cards={p.cards} size="lg" />
-            <div class="mz-slide-caption">
-              <span class="mz-label">{p.topic.name}</span>
-              <h2><a href={p.href}>{p.title}</a></h2>
-            </div>
-          </article>
-        ))}
-      </div>
-      <nav class="mz-dots" aria-label="切換精選">{hero.map((_, i) => <a href={`#slide-${i + 1}`} aria-label={`第 ${i + 1} 則`}></a>)}</nav>
+  <div class="mz-home-top mz-section">
+    <section aria-labelledby="mz-picks">
+      <div class="mz-section-head"><h2 id="mz-picks">編輯部推薦</h2><a class="mz-more" href={url.articles()}>看全部文章</a></div>
+      <ul class="mz-grid c3">{picks.slice(0, 6).map((p) => <li><PostCard post={p} /></li>)}</ul>
     </section>
     <RankList {week} {all} />
   </div>
 
   <div class="mz-panel mz-section">
-    <ComboFormula />
+    <ComboFormula showCalc={false} />
   </div>
-
-  <section class="mz-section">
-    <div class="mz-section-head"><h2>編輯部推薦</h2><a class="mz-more" href={url.articles()}>看全部文章</a></div>
-    <ul class="mz-grid c4">{picks.map((p) => <li><PostCard post={p} /></li>)}</ul>
-  </section>
 
   <section class="mz-section">
     <div class="mz-section-head"><h2>最新優惠情報</h2><a class="mz-more" href={url.offers()}>看全部優惠</a></div>

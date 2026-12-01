@@ -237,3 +237,5 @@
   .mz-cats a { min-width: 64px; font-size: 0.75rem; }
 }
 .mz-panel > .section:first-child { margin-top: 0; }
+.v-mag .home-hero { padding-top: 20px; }
+.v-mag .mz-home-top { align-items: start; }
