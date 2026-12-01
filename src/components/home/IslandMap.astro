@@ -1,0 +1,169 @@
+---
+/**
+ * 首頁島嶼地圖
+ * - 中央「熱門信用卡本島」：放熱門卡（每張連到卡片頁）＋ 看全部信用卡
+ * - 四周主題小島：每座連到 /topics/[id]/，島名用 HTML 文字（清楚、可被搜尋引擎與螢幕閱讀器讀取）
+ * 桌機：小島環繞本島散落；手機：本島在上、小島兩欄錯落排列
+ */
+import { getCollection, getEntries } from 'astro:content';
+import TopicIcon from '@/components/magazine/TopicIcon.astro';
+import CardArt from '@/components/ui/CardArt.astro';
+import { published, topRate } from '@/lib/content';
+import { topicTheme } from '@/lib/magazine';
+import { url } from '@/lib/urls';
+import home from '@/data/registries/home.json';
+
+const [topics, articles, banks] = await Promise.all([getCollection('topics'), published('articles'), getCollection('banks')]);
+const sorted = topics.sort((a, b) => a.data.order - b.data.order);
+const count = (id: string) => articles.filter((a) => a.data.primaryTopic.id === id).length;
+const popular = (await getEntries(home.popularCards.map((id) => ({ collection: 'cards' as const, id })))).filter(Boolean);
+const bankName = (id: string) => banks.find((b) => b.id === id)?.data.shortName ?? '';
+
+// 桌機座標（容器百分比）：上排 3、下排 3、左右各 2，避開中央本島
+const SPOTS = [
+  [27, 13], [50, 10], [73, 13],
+  [88, 33], [88, 67],
+  [73, 87], [50, 90], [27, 87],
+  [12, 67], [12, 33],
+];
+// 三種島形輪流使用，看起來比較自然
+const SHAPES = [
+  'M18 52C14 30 44 14 86 14c40 0 78 10 84 34 6 26-26 44-78 46-48 2-70-14-74-42Z',
+  'M14 46C16 22 56 10 96 12c42 2 72 16 70 40-2 26-40 40-84 38C40 88 12 72 14 46Z',
+  'M22 50C10 28 40 8 82 12c46 4 80 18 78 40-2 22-30 40-76 40-40 0-56-18-62-42Z',
+];
+---
+
+<section class="isles" aria-label="主題島嶼地圖">
+  <div class="sea">
+    <div class="main-isle">
+      <svg class="main-land" viewBox="0 0 520 300" aria-hidden="true" preserveAspectRatio="none">
+        <path class="cliff" d="M30 160C20 80 120 36 260 34c140-2 236 40 232 124-4 86-110 122-236 120C120 276 40 240 30 160Z" />
+        <path class="land" d="M30 148C20 70 120 24 260 22c140-2 236 40 232 124-4 84-110 118-236 116C120 260 40 228 30 148Z" />
+        <path class="beach" d="M30 148C20 70 120 24 260 22c140-2 236 40 232 124-4 84-110 118-236 116C120 260 40 228 30 148Z" />
+      </svg>
+      <div class="main-content">
+        <a class="main-sign" href={url.cards()}>
+          <span class="main-name">熱門信用卡本島</span>
+          <span class="main-sub">大家最常搭的卡・看全部信用卡 →</span>
+        </a>
+        <ul class="main-cards">
+          {popular.map((c) => (
+            <li>
+              <a href={url.card(c.id)}>
+                <CardArt card={c} bank={bankName(c.data.bank.id)} />
+                <span class="mc-name">{c.data.aliases[0] ?? c.data.name}</span>
+                <span class="mc-rate" title={`${topRate(c.data).label} ${topRate(c.data).ratePercent}%`}>最高 {topRate(c.data).ratePercent}%</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+
+    <ul class="topic-isles">
+      {sorted.map((t, i) => {
+        const [c1] = topicTheme(t.id);
+        const [x, y] = SPOTS[i % SPOTS.length];
+        return (
+          <li style={`--x:${x}%;--y:${y}%;--flag:${c1};--d:${(i % 5) * 0.4}s`}>
+            <a class="isle" href={url.topic(t.id)}>
+              <span class="isle-land">
+                <svg viewBox="0 0 184 100" aria-hidden="true">
+                  <path class="cliff" transform="translate(0 8)" d={SHAPES[i % 3]} />
+                  <path class="land" d={SHAPES[i % 3]} />
+                  <path class="beach" d={SHAPES[i % 3]} />
+                </svg>
+                <span class="isle-icon"><TopicIcon id={t.id} size={26} /></span>
+              </span>
+              <span class="isle-label">
+                <strong>{t.data.name}島</strong>
+                <small>{count(t.id) > 0 ? `${count(t.id)} 篇攻略` : '主題攻略'}</small>
+              </span>
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  </div>
+</section>
+
+<style>
+  .isles {
+    --sea: #a9c2ea; --sea-deep: #8fb0e2; --wave: rgb(255 255 255 / 35%);
+    --land: #fbe9e5; --beach: #fff6f3; --cliff: #e9a08d; --tree: #7fb38a;
+    --label-bg: #ffffff; --label-ink: #3a2f2c; --label-sub: #6f625e;
+    margin-top: 28px;
+  }
+  @media (prefers-color-scheme: dark) {
+    .isles { --sea: #34496b; --sea-deep: #2a3b58; --wave: rgb(255 255 255 / 10%); --land: #3a2723; --beach: #4a332e; --cliff: #6b463d; --label-bg: #251c19; --label-ink: #f3e7e2; --label-sub: #bba9a2; }
+  }
+  .sea {
+    position: relative; aspect-ratio: 16 / 10; border-radius: 28px; overflow: hidden;
+    background:
+      radial-gradient(ellipse at 50% 50%, transparent 55%, var(--sea-deep) 100%),
+      repeating-radial-gradient(circle at 50% 50%, transparent 0 34px, var(--wave) 35px 36px, transparent 37px 70px),
+      var(--sea);
+  }
+  .cliff { fill: var(--cliff); }
+  .land { fill: var(--land); }
+  .beach { fill: none; stroke: var(--beach); stroke-width: 6; opacity: 0.9; }
+
+  /* 中央本島 */
+  .main-isle { position: absolute; left: 50%; top: 50%; width: 52%; height: 58%; transform: translate(-50%, -50%); }
+  .main-land { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 10px 0 rgb(58 47 44 / 8%)); }
+  .main-content { position: relative; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 4% 11% 12%; }
+  .main-sign { display: flex; flex-direction: column; align-items: center; text-decoration: none; background: var(--label-ink); color: var(--beach); padding: 8px 22px 9px; border-radius: 14px; box-shadow: 0 4px 0 var(--brand); }
+  .main-sign:hover { color: var(--beach); transform: translateY(-1px); }
+  .main-name { font-size: clamp(1.15rem, 0.8rem + 1vw, 1.6rem); font-weight: 900; letter-spacing: 0.12em; }
+  .main-sub { font-size: 0.78rem; opacity: 0.85; }
+  .main-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; list-style: none; padding: 0; margin: 0; width: 100%; }
+  .main-cards a { display: flex; flex-direction: column; align-items: center; gap: 3px; text-decoration: none; color: var(--label-ink); }
+  .main-cards a:hover :global(.card-art) { transform: translateY(-4px) rotate(-2deg); }
+  .main-cards :global(.card-art) { width: 100%; font-size: 0.55rem; padding: 6px 8px; transition: transform 0.2s ease; }
+  .main-cards :global(.card-art .ca-chip) { width: 16px; height: 12px; left: 8px; }
+  .main-cards :global(.card-art .ca-name), .main-cards :global(.card-art .ca-net) { bottom: 5px; }
+  .main-cards :global(.card-art .ca-name) { left: 8px; }
+  .main-cards :global(.card-art .ca-net) { right: 8px; }
+  .mc-name { font-size: 0.85rem; font-weight: 800; text-align: center; line-height: 1.3; white-space: nowrap; }
+  .mc-rate { font-size: 0.72rem; color: var(--accent); font-weight: 700; }
+
+  /* 主題小島 */
+  .topic-isles { list-style: none; margin: 0; padding: 0; }
+  .topic-isles li { position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, -50%); width: 15%; }
+  .isle { display: flex; flex-direction: column; align-items: center; text-decoration: none; color: var(--label-ink); }
+  .isle-land { position: relative; width: 100%; aspect-ratio: 184 / 108; }
+  .isle-land svg { width: 100%; height: 100%; overflow: visible; }
+  .isle-icon { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--label-bg); color: var(--flag); box-shadow: 0 3px 0 var(--flag); }
+  .isle-label { margin-top: -6px; display: flex; flex-direction: column; align-items: center; background: var(--label-bg); border: 2px solid var(--label-ink); border-radius: 12px; padding: 3px 12px 4px; box-shadow: 3px 3px 0 var(--label-ink); white-space: nowrap; }
+  .isle-label strong { font-size: 1rem; font-weight: 900; letter-spacing: 0.04em; }
+  .isle-label small { font-size: 0.72rem; color: var(--label-sub); }
+  .isle:hover .isle-label, .isle:focus-visible .isle-label { background: var(--label-ink); color: var(--label-bg); }
+  .isle:hover .isle-label small, .isle:focus-visible .isle-label small { color: var(--label-bg); }
+  .isle:focus-visible { outline: none; }
+  .isle:focus-visible .isle-label { outline: 3px solid var(--brand); outline-offset: 2px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .isle-land { animation: bob 4s ease-in-out infinite; animation-delay: var(--d); }
+    .isle:hover .isle-land { animation-play-state: paused; transform: translateY(-4px); }
+    @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+  }
+
+  /* 平板：小島略縮 */
+  @media (max-width: 1100px) {
+    .topic-isles li { width: 16%; }
+    .isle-label strong { font-size: 0.9rem; }
+    .main-isle { width: 54%; }
+  }
+  /* 手機：本島在上，小島兩欄錯落 */
+  @media (max-width: 760px) {
+    .sea { aspect-ratio: auto; padding: 18px 12px 26px; border-radius: 22px; }
+    .main-isle { position: relative; left: auto; top: auto; transform: none; width: 100%; height: auto; margin-bottom: 8px; }
+    .main-content { padding: 26px 18px 34px; }
+    .main-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
+    .topic-isles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+    .topic-isles li { position: static; transform: none; width: auto; }
+    .topic-isles li:nth-child(even) { margin-top: 26px; }
+    .isle-land { width: 82%; }
+    .isle-label strong { font-size: 0.95rem; }
+  }
+</style>

@@ -2,8 +2,8 @@
 /** 搭卡公式：主卡 ＋ 補位卡 ＝ 你的搭卡組合（愛搭卡的核心概念） */
 import { LABS_URL } from '@/lib/site';
 import { url } from '@/lib/urls';
-interface Props { headingLevel?: 'h2' | 'h3' }
-const { headingLevel = 'h2' } = Astro.props;
+interface Props { headingLevel?: 'h2' | 'h3'; showCalc?: boolean }
+const { headingLevel = 'h2', showCalc = true } = Astro.props;
 const H = headingLevel;
 ---
 
@@ -30,7 +30,7 @@ const H = headingLevel;
     </div>
   </div>
   <div class="combo-actions">
-    <a class="btn" href={url.tool('rewards-calculator')}>試算我的回饋</a>
+    {showCalc && <a class="btn" href={url.tool('rewards-calculator')}>試算我的回饋</a>}
     <a class="btn ghost" href={`${LABS_URL}island/`}>去回饋島玩搭卡</a>
     <a class="btn ghost" href={`${LABS_URL}metro/`}>看回饋路線圖</a>
     <a class="btn ghost" href={`${LABS_URL}lab/`}>進搭卡實驗室</a>

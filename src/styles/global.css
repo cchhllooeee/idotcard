@@ -334,3 +334,19 @@ tr.expired { opacity: 0.55; }
 .combo-op { font-family: var(--font-latin); font-size: 1.75rem; font-weight: 600; color: var(--brand); text-align: center; }
 .combo-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 @media (max-width: 760px) { .combo { grid-template-columns: 1fr; } .combo-op { line-height: 1; } }
+
+/* ---------- 首頁標題（i dot CARD 愛搭卡） ---------- */
+.home-hero { padding-top: 32px; }
+.home-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; margin: 0 0 6px; line-height: 1; }
+.ht-wm { font-family: var(--font-latin); font-weight: 600; font-size: clamp(2.6rem, 1.6rem + 4vw, 4.6rem); display: inline-flex; align-items: baseline; white-space: nowrap; color: var(--text); }
+.ht-wm .ii { position: relative; display: inline-block; }
+.ht-wm .tittle { position: absolute; left: 50%; top: -0.04em; width: 0.46em; height: 0.31em; transform: translateX(-50%) rotate(-14deg); background: var(--brand); border-radius: 3px; }
+.ht-wm .tittle::after { content: ''; position: absolute; left: 18%; top: 28%; width: 28%; height: 34%; border-radius: 2px; background: var(--sky); }
+.ht-wm .dot { font-weight: 500; font-size: 0.6em; color: var(--muted); margin: 0 0.22em 0 0.14em; }
+.ht-wm .cd { color: var(--brand); letter-spacing: 0.05em; }
+.ht-zh { font-size: clamp(1.9rem, 1.2rem + 2.6vw, 3.1rem); font-weight: 900; letter-spacing: 0.14em; }
+.home-tagline { font-size: 1rem; color: var(--muted); margin: 10px 0 4px; }
+.home-lead { font-size: 0.95rem; color: var(--muted); margin: 0 0 16px; }
+.home-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.home-search { margin: 0 0 0 auto; max-width: 320px; flex: 1 1 240px; }
+@media (max-width: 760px) { .home-search { margin-left: 0; max-width: none; } }
