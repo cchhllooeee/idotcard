@@ -17,7 +17,8 @@ merchantRewards:
   - merchant: example-supermarket
     ratePercent: 1.5
     capPerMonth: 100
-topics: [no-annual-fee, students-young, cashback]
+topics: [supermarket]
+themes: [no-annual-fee, students, digital]
 similar: [example-cashback, example-online]
 officialUrl: https://example.com/digital-bank/nofee-card
 art: { from: '#0f766e', to: '#042f2e' }

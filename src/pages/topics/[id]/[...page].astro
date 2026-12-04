@@ -9,7 +9,7 @@
  * 4. 推薦排行 + 相關信用卡：商業意圖最高的入口
  * 5. 全部文章：可依類型篩選（HTML 內完整列出，篩選只是顯示切換）
  * 6. 常見問題（FAQPage）
- * 7. 相關主題：主題之間互連
+ * 7. 其他回饋面向：面向之間互連
  * 第 2 頁之後只保留頁首與文章列表。
  */
 import MagListingPage from '@/variants/magazine/ListingPage.astro';
@@ -23,6 +23,7 @@ import CardTile from '@/components/ui/CardTile.astro';
 import RankCard from '@/components/ui/RankCard.astro';
 import TopicTile from '@/components/ui/TopicTile.astro';
 import Faq from '@/components/content/Faq.astro';
+import FacetCombo from '@/components/ui/FacetCombo.astro';
 import Pagination from '@/components/layout/Pagination.astro';
 import { ARTICLE_TYPE_LABEL, byUpdatedDesc, displayDate, latest, paginate, published, readingMinutes } from '@/lib/content';
 import { faqNode, graph, itemListNode, webPageNode } from '@/lib/seo';
@@ -31,9 +32,9 @@ import { url } from '@/lib/urls';
 export async function getStaticPaths() {
   const [topics, articles, best] = await Promise.all([getCollection('topics'), published('articles'), published('best')]);
   return topics.flatMap((topic) => {
-    const list = articles.filter((a) => a.data.primaryTopic.id === topic.id).sort(byUpdatedDesc);
+    const list = articles.filter((a) => a.data.primaryTopic?.id === topic.id).sort(byUpdatedDesc);
     const pages = paginate(list);
-    const picks = best.filter((b) => b.data.primaryTopic.id === topic.id);
+    const picks = best.filter((b) => b.data.primaryTopic?.id === topic.id);
     return pages.map((items, i) => ({
       params: { id: topic.id, page: i === 0 ? undefined : `page/${i + 1}` },
       props: { topic, items, all: list, current: i + 1, total: pages.length, picks },
@@ -54,9 +55,9 @@ const updatedAt = all.length ? latest(...all.map((a) => a.data.updatedAt)) : und
 const types = [...new Set(items.map((a) => a.data.type))];
 
 const pageSuffix = current > 1 ? `（第 ${current} 頁）` : '';
-const title = `${d.name}信用卡指南：推薦卡片與完整攻略${pageSuffix}`;
+const title = `${d.name}島：${d.name}刷什麼卡？搭卡建議與推薦卡片${pageSuffix}`;
 const description = d.description;
-const crumbs = [{ name: '首頁', href: '/' }, { name: '主題', href: url.topics() }, { name: d.name, href: url.topic(topic.id) }];
+const crumbs = [{ name: '首頁', href: '/' }, { name: '回饋面向', href: url.topics() }, { name: `${d.name}島`, href: url.topic(topic.id) }];
 const jsonLd = graph(site, [
   ...webPageNode(site, { path, title, description, crumbs, type: 'CollectionPage', dateModified: updatedAt }),
   itemListNode(site, path, items.map((a) => ({ name: a.data.title, href: url.article(a.id) })), `${d.name}文章`),
@@ -70,6 +71,7 @@ const jsonLd = graph(site, [
     {first && d.intro && (
       <section class="mz-section mz-panel mz-intro"><div class="prose"><h2>{d.name}信用卡怎麼選？</h2><Fragment set:html={d.intro} /></div></section>
     )}
+    {first && d.combo && <div class="mz-panel mz-section"><FacetCombo name={d.name} combo={d.combo} /></div>}
     {first && (picks.length > 0 || cards.length > 0) && (
       <section class="mz-section">
         <div class="mz-section-head"><h2>{d.name}推薦卡片</h2><a class="mz-more" href={url.cards()}>信用卡總覽</a></div>
@@ -80,16 +82,16 @@ const jsonLd = graph(site, [
     {first && d.faq.length > 0 && <section class="mz-section mz-panel"><Faq items={d.faq} title={`${d.name}常見 Q&A`} /></section>}
     {first && related.length > 0 && (
       <section class="mz-section">
-        <div class="mz-section-head"><h2>相關主題</h2><a class="mz-more" href={url.topics()}>全部主題</a></div>
-        <ul class="grid cols-3">{related.map((t) => <li><TopicTile id={t.id} name={t.data.name} description={t.data.description} count={allArticles.filter((a) => a.data.primaryTopic.id === t.id).length} /></li>)}</ul>
+        <div class="mz-section-head"><h2>其他回饋面向</h2><a class="mz-more" href={url.topics()}>全部面向</a></div>
+        <ul class="grid cols-3">{related.map((t) => <li><TopicTile id={t.id} name={t.data.name} description={t.data.description} count={allArticles.filter((a) => a.data.primaryTopic?.id === t.id).length} /></li>)}</ul>
       </section>
     )}
   </MagListingPage>
 ) : (
 <BaseLayout {title} {description} {path} {crumbs} {jsonLd} width="wide">
   <header class="page-head">
-    <span class="eyebrow">主題</span>
-    <h1>{d.name}{pageSuffix}</h1>
+    <span class="eyebrow">回饋面向島</span>
+    <h1>{d.name}島{pageSuffix}</h1>
     <p class="lead">{d.description}</p>
     <ul class="stats">
       <li><strong>{all.length}</strong>篇文章</li>
@@ -106,6 +108,8 @@ const jsonLd = graph(site, [
           <Fragment set:html={d.intro} />
         </section>
       )}
+
+      {d.combo && <FacetCombo name={d.name} combo={d.combo} />}
 
       {featured.length > 0 && (
         <section class="section">
@@ -151,9 +155,9 @@ const jsonLd = graph(site, [
 
   {first && related.length > 0 && (
     <section class="section">
-      <SectionHead title="相關主題" moreHref={url.topics()} moreLabel="全部主題" />
+      <SectionHead title="其他回饋面向" moreHref={url.topics()} moreLabel="全部面向" />
       <ul class="grid cols-3">
-        {related.map((t) => <li><TopicTile id={t.id} name={t.data.name} description={t.data.description} count={allArticles.filter((a) => a.data.primaryTopic.id === t.id).length} /></li>)}
+        {related.map((t) => <li><TopicTile id={t.id} name={t.data.name} description={t.data.description} count={allArticles.filter((a) => a.data.primaryTopic?.id === t.id).length} /></li>)}
       </ul>
     </section>
   )}

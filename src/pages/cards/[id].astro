@@ -8,10 +8,13 @@ import Disclosure from '@/components/content/Disclosure.astro';
 import LinkList from '@/components/layout/LinkList.astro';
 import { displayDate, isOfferActive, mentionsOf } from '@/lib/content';
 import { bankNode, creditCardNode, faqNode, graph, webPageNode } from '@/lib/seo';
-import { url } from '@/lib/urls';
+import { RESERVED_CARD_IDS, url } from '@/lib/urls';
 
 export async function getStaticPaths() {
   const cards = await getCollection('cards');
+  // /cards/themes/、/cards/welcome-offers/ 是保留路徑，卡片 id 不能用
+  const bad = cards.filter((c) => RESERVED_CARD_IDS.includes(c.id));
+  if (bad.length) throw new Error(`卡片 id 不能使用保留字：${bad.map((c) => c.id).join('、')}`);
   return cards.map((card) => ({ params: { id: card.id }, props: { card } }));
 }
 
@@ -22,6 +25,7 @@ const path = url.card(card.id);
 const bank = (await getEntry('banks', d.bank.id))!;
 const similar = await getEntries(d.similar);
 const topics = await getEntries(d.topics);
+const themes = await getEntries(d.themes);
 const offers = (await getCollection('offers', (o) => o.data.card.id === card.id)).filter(isOfferActive);
 const compares = await getCollection('compare', (c) => !c.data.draft && c.data.cards.some((x) => x.id === card.id));
 const mentions = (await mentionsOf({ collection: 'cards', id: card.id })).filter((m) => m.kind !== '比較');
@@ -84,9 +88,9 @@ const jsonLd = graph(site, [
     <Faq items={d.faq} />
 
     <section>
-      <h2>官方資料與相關主題</h2>
+      <h2>官方資料、回饋面向與主題</h2>
       <p><a href={d.officialUrl} rel="nofollow noopener" target="_blank">{bank.data.shortName}官方權益頁</a>{d.applyUrl && <>｜<a href={d.applyUrl} rel="sponsored noopener" target="_blank">線上申辦</a></>}</p>
-      <p>{topics.map((t) => <a href={url.topic(t.id)} class="badge">{t.data.name}</a>)}</p>
+      <p>{topics.map((t) => <a href={url.topic(t.id)} class="badge">{t.data.name}島</a>)}{themes.map((t) => <a href={url.theme(t.id)} class="badge">{t.data.name}</a>)}</p>
     </section>
   </article>
 </BaseLayout>

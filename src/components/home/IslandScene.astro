@@ -12,24 +12,24 @@ import home from '@/data/registries/home.json';
 
 const [topics, articles] = await Promise.all([getCollection('topics'), published('articles')]);
 const sorted = topics.sort((a, b) => a.data.order - b.data.order);
-const count = (id: string) => articles.filter((a) => a.data.primaryTopic.id === id).length;
+const count = (id: string) => articles.filter((a) => a.data.primaryTopic?.id === id).length;
 const popular = (await getEntries(home.popularCards.map((id) => ({ collection: 'cards' as const, id })))).filter(Boolean);
 
-// 每個主題島上的 3D 小物件
+// 每座回饋面向島上的 3D 小物件（沿用實驗室「回饋島」原型）
 const BUILD: Record<string, string> = {
-  cashback: 'coins', 'miles-travel': 'plane', overseas: 'globe', 'mobile-pay': 'phone', 'online-shopping': 'boxes',
-  'new-customer': 'bags', 'no-annual-fee': 'doc', 'students-young': 'cap', premium: 'gem', basics: 'books',
+  'online-shopping': 'boxes', overseas: 'plane', 'dining-delivery': 'bowl', 'department-store': 'bags',
+  'mobile-pay': 'phone', supermarket: 'cart', 'transport-fuel': 'fuel', 'bills-subscriptions': 'screen',
 };
 const isles = sorted.map((t) => ({ id: t.id, build: BUILD[t.id] ?? 'coins' }));
 const cards = popular.map((c) => ({ color: c.data.art?.from ?? '#e0501b' }));
 ---
 
 <section class="isle3d" aria-labelledby="isle3d-title">
-  <h2 id="isle3d-title" class="sr-only">回饋島地圖：中央是熱門信用卡本島，四周 10 座主題島</h2>
+  <h2 id="isle3d-title" class="sr-only">回饋島地圖：中央是信用卡島，四周 8 座回饋面向島</h2>
   <div class="stage" id="isle-stage" data-isles={JSON.stringify(isles)} data-cards={JSON.stringify(cards)}>
     <div class="labels" id="isle-labels">
       <div class="main3d" data-key="main">
-        <a class="mainpill" href={url.cards()}>熱門信用卡本島</a>
+        <a class="mainpill" href={url.cards()}>信用卡島</a>
         <ul class="cardchips">
           {popular.map((c) => <li><a href={url.card(c.id)}>{c.data.aliases[0] ?? c.data.name}<b>最高 {topRate(c.data).ratePercent}%</b></a></li>)}
         </ul>
@@ -129,6 +129,7 @@ window.addEventListener('DOMContentLoaded', () => {
     gray: std('#cfc6c2'), sand: std('#f6e2c2', { roughness: 0.95 }), leaf: std('#86c48f'), leaf2: std('#6fb07c'), trunk: std('#b8865a'),
     foam: new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.65, depthWrite: false }),
     accent: std('#e0501b'), sky: std('#b9cdee'), side: std('#e9a08d'), floor: std('#cfe0f5', { roughness: 1 }), purple: std('#8b7bd8'),
+    broth: std('#f0a65a'), tea: std('#b8d98f'),
   };
   let LAND = col('#f8d3c8'), ACC = col('#e0501b'), needs = true;
   function theme() {
@@ -217,6 +218,56 @@ window.addEventListener('DOMContentLoaded', () => {
       add(d, B(0.06, 0.62, 0.06), M.ink, 0, 0.3, -0.3, 0.55, 0, 0);
       [[1.05, 0.5, 5], [1.15, -0.25, 3]].forEach(([x, z, n]) => coinStack(g, x, y, z, n));
     },
+    bowl(g, y) {
+      const x = 0.4;
+      add(g, Cy(0.26, 0.3, 0.1, 24), M.white, x, y + 0.05, 0);
+      add(g, new T.SphereGeometry(0.62, 30, 14, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), M.whiteD, x, y + 0.72, 0);
+      add(g, new T.TorusGeometry(0.6, 0.04, 8, 40), M.accent, x, y + 0.72, 0, Math.PI / 2, 0, 0);
+      add(g, Cy(0.58, 0.58, 0.02, 30), M.broth, x, y + 0.63, 0);
+      for (let i = 0; i < 5; i++) add(g, new T.TorusGeometry(0.1 + i * 0.05, 0.025, 6, 22, Math.PI * 1.3), M.cream, x - 0.08, y + 0.645, 0.04, Math.PI / 2, 0, i * 1.2);
+      add(g, Cy(0.16, 0.16, 0.05, 18), M.white, x + 0.24, y + 0.66, -0.14); add(g, Cy(0.08, 0.08, 0.06, 16), M.chip, x + 0.24, y + 0.67, -0.14);
+      add(g, Cy(0.022, 0.016, 1.35, 8), M.ink, x + 0.1, y + 0.95, 0.28, 0, 0.3, Math.PI / 2 - 0.42);
+      add(g, Cy(0.022, 0.016, 1.35, 8), M.ink, x + 0.13, y + 0.95, 0.38, 0, 0.3, Math.PI / 2 - 0.42);
+      add(g, Cy(0.2, 0.17, 0.4, 20), M.sky, -0.3, y + 0.2, 0.62); add(g, Cy(0.175, 0.175, 0.02, 20), M.tea, -0.3, y + 0.39, 0.62);
+      const bag = grp(g, 1.2, y, 0.55, 0.4); add(bag, B(0.42, 0.34, 0.3), M.kraft, 0, 0.17, 0); add(bag, B(0.43, 0.06, 0.31), M.accent, 0, 0.26, 0);
+    },
+    cart(g, y) {
+      const c = grp(g, 0.3, y, 0.05, 0.35), by = 0.38, m = M.accent;
+      add(c, B(1, 0.04, 0.62), m, 0, by, 0);
+      add(c, B(1, 0.42, 0.04), m, 0, by + 0.21, 0.31); add(c, B(1, 0.42, 0.04), m, 0, by + 0.21, -0.31);
+      add(c, B(0.04, 0.42, 0.62), m, 0.5, by + 0.21, 0); add(c, B(0.04, 0.42, 0.62), m, -0.5, by + 0.21, 0);
+      for (let i = 0; i < 4; i++) add(c, B(0.025, 0.38, 0.05), M.white, -0.36 + i * 0.24, by + 0.21, 0.31);
+      [[0.42, 0.25], [0.42, -0.25], [-0.42, 0.25], [-0.42, -0.25]].forEach(([x, z]) => { add(c, Cy(0.025, 0.025, 0.3, 8), M.ink, x, 0.21, z); add(c, Sp(0.07, 10, 8), M.ink, x, 0.07, z); });
+      add(c, Cy(0.035, 0.035, 0.72, 10), M.ink, -0.64, by + 0.5, 0, Math.PI / 2, 0, 0);
+      add(c, B(0.16, 0.04, 0.04), M.ink, -0.57, by + 0.45, 0.3); add(c, B(0.16, 0.04, 0.04), M.ink, -0.57, by + 0.45, -0.3);
+      add(c, Sp(0.15), M.red, -0.22, by + 0.5, 0.05); add(c, Sp(0.13), M.green, 0.04, by + 0.47, -0.13);
+      add(c, B(0.2, 0.44, 0.2), M.white, 0.28, by + 0.4, 0.08); add(c, B(0.21, 0.09, 0.21), M.sky, 0.28, by + 0.66, 0.08);
+      add(c, B(0.38, 0.16, 0.2), M.kraft, -0.02, by + 0.6, 0.15, 0, 0, 0.3);
+      add(g, Sp(0.13), M.red, -0.35, y + 0.13, 0.7); add(g, Sp(0.12), M.green, -0.1, y + 0.12, 0.78);
+    },
+    fuel(g, y) {
+      const x = -0.1, z = -0.15;
+      add(g, B(0.78, 0.08, 0.62), M.white, x, y + 0.04, z); add(g, B(0.55, 1.05, 0.42), M.accent, x, y + 0.6, z);
+      add(g, B(0.42, 0.26, 0.02), M.sky, x, y + 0.86, z + 0.215); add(g, B(0.62, 0.08, 0.48), M.white, x, y + 1.17, z);
+      add(g, B(0.3, 0.06, 0.02), M.white, x, y + 0.56, z + 0.215); add(g, B(0.1, 0.22, 0.12), M.ink, x + 0.33, y + 0.72, z);
+      add(g, Tor(0.2, 0.03, Math.PI), M.ink, x + 0.48, y + 0.6, z, 0, 0, Math.PI);
+      const c = grp(g, 0.9, y, 0.3, -0.5);
+      add(c, B(0.95, 0.26, 0.5), M.sky, 0, 0.26, 0); add(c, B(0.5, 0.22, 0.46), M.white, -0.05, 0.5, 0); add(c, B(0.52, 0.12, 0.47), M.ink, -0.05, 0.52, 0);
+      add(c, Sp(0.05, 8, 6), M.chip, 0.48, 0.3, 0.16); add(c, Sp(0.05, 8, 6), M.chip, 0.48, 0.3, -0.16);
+      [[0.3, 0.25], [0.3, -0.25], [-0.3, 0.25], [-0.3, -0.25]].forEach(([a, b]) => add(c, Cy(0.12, 0.12, 0.08, 16), M.ink, a, 0.12, b, Math.PI / 2, 0, 0));
+      add(g, new T.ConeGeometry(0.11, 0.3, 14), M.accent, 0.65, y + 0.15, -0.7); add(g, Cy(0.12, 0.12, 0.03, 14), M.white, 0.65, y + 0.015, -0.7);
+    },
+    screen(g, y) {
+      const x = 0.3;
+      add(g, Cy(0.32, 0.36, 0.06), M.ink, x, y + 0.03, 0); add(g, B(0.1, 0.42, 0.1), M.ink, x, y + 0.27, 0);
+      add(g, B(1.45, 0.92, 0.1), M.ink, x, y + 0.92, 0); add(g, B(1.32, 0.8, 0.02), M.sky, x, y + 0.92, 0.055);
+      const s = new T.Shape(); s.moveTo(-0.12, -0.17); s.lineTo(0.21, 0); s.lineTo(-0.12, 0.17); s.closePath();
+      add(g, new T.ExtrudeGeometry(s, { depth: 0.03, bevelEnabled: false }), M.accent, x + 0.02, y + 0.92, 0.06);
+      add(g, B(0.9, 0.03, 0.012), M.white, x, y + 0.6, 0.067); add(g, B(0.36, 0.03, 0.014), M.accent, x - 0.27, y + 0.6, 0.068);
+      const bill = grp(g, 1.25, y, 0.5, -0.3); add(bill, B(0.5, 0.02, 0.7), M.white, 0, 0.02, 0); add(bill, B(0.3, 0.012, 0.04), M.accent, 0, 0.035, -0.2);
+      for (let i = 0; i < 3; i++) add(bill, B(0.34, 0.012, 0.03), M.gray, 0, 0.035, -0.05 + i * 0.12);
+      coinStack(g, -0.35, y, 0.65, 3);
+    },
     coins(g, y) {
       [[0.1, 0.1, 7], [0.62, -0.25, 5], [0.95, 0.4, 3], [-0.3, 0.55, 4]].forEach(([x, z, n]) => coinStack(g, x, y, z, n));
       const big = grp(g, 0.45, y + 0.62, 0.55, -0.35);
@@ -294,13 +345,13 @@ window.addEventListener('DOMContentLoaded', () => {
 
   // 版面：桌機小島環繞本島；手機改成上下較長的環形
   const KEYS = ISLES.map((it) => it.id);
-  const ROT = [0.3, -0.25, 0.15, -0.4, 0.2, -0.1, 0.35, -0.3, 0.1, 0.25], SCL = [1, 0.94, 1.04, 0.96, 1.02, 0.92, 1, 1.04, 0.95, 1];
+  const ROT = [0.3, -0.25, 0.15, -0.4, 0.2, -0.1, 0.35, -0.3], SCL = [1, 0.96, 1.04, 0.97, 1.02, 0.95, 1, 1.03];
   function spots(m) {
     const out = {}, n = KEYS.length;
     KEYS.forEach((k, i) => {
       if (m === 'wide') {
         const a = -Math.PI / 2 + (i + 0.5) / n * Math.PI * 2;
-        out[k] = [Math.cos(a) * 8.4, Math.sin(a) * 5.6];
+        out[k] = [Math.cos(a) * 7.9, Math.sin(a) * 5.3];
       } else {
         // 手機：本島在最上方，主題島兩欄錯落往下排
         const side = i % 2 === 0 ? -1 : 1, row = Math.floor(i / 2);

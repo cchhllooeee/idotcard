@@ -17,7 +17,8 @@ rewards:
     ratePercent: 1.5
     conditions: 以哩程折算現金價值估算
 merchantRewards: []
-topics: [miles-travel, overseas]
+topics: [overseas]
+themes: [co-brand]
 similar: [example-cashback]
 officialUrl: https://example.com/bank/miles-card
 sponsored: false

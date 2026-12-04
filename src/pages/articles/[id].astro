@@ -19,16 +19,18 @@ const d = article.data;
 const site = Astro.site!;
 const path = url.article(article.id);
 const { Content, headings } = await render(article);
-const topic = (await getEntry('topics', d.primaryTopic.id))!;
+const topic = d.primaryTopic ? await getEntry('topics', d.primaryTopic.id) : undefined;
+// 有面向的文章掛在面向頁底下；一般消費知識掛在消費知識專欄
+const hub = topic ? { name: `${topic.data.name}島`, href: url.topic(topic.id) } : { name: '消費知識專欄', href: url.articles() };
 const tags = await getEntries(d.tags);
 const cards = await getEntries(d.cards);
 const author = (await getEntry('authors', d.author.id))!;
 const reviewer = d.reviewer ? await getEntry('authors', d.reviewer.id) : undefined;
 const related = relatedArticles(article, all, 3);
-const topicCount = all.filter((a) => a.data.primaryTopic.id === topic.id).length;
+const topicCount = topic ? all.filter((a) => a.data.primaryTopic?.id === topic.id).length : all.length;
 const crumbs = [
   { name: '首頁', href: url.home() },
-  { name: topic.data.name, href: url.topic(topic.id) },
+  { name: hub.name, href: hub.href },
   { name: d.title, href: path },
 ];
 const jsonLd = graph(site, [
@@ -48,7 +50,7 @@ const jsonLd = graph(site, [
   <MagArticlePage {article} {all} {crumbs} {jsonLd} {path} />
 ) : (
 <ArticleLayout {path} {crumbs} {jsonLd} {headings} data={d} {cards}
-  eyebrow={{ name: `${topic.data.name}・${ARTICLE_TYPE_LABEL[d.type]}`, href: url.topic(topic.id) }}
+  eyebrow={{ name: `${hub.name}・${ARTICLE_TYPE_LABEL[d.type]}`, href: hub.href }}
   minutes={readingMinutes(article.body)} sponsored={cards.some((c) => c.data.sponsored)}>
   <Content components={mdxComponents} />
 
@@ -58,8 +60,8 @@ const jsonLd = graph(site, [
     )}
 
     <div class="topic-cta">
-      <p><strong>{topic.data.name}</strong>　<span class="muted small">共 {topicCount} 篇文章與推薦排行</span></p>
-      <a class="more" href={url.topic(topic.id)}>看完整主題</a>
+      <p><strong>{hub.name}</strong>　<span class="muted small">共 {topicCount} 篇{topic ? '攻略與搭卡建議' : '消費知識'}</span></p>
+      <a class="more" href={hub.href}>{topic ? '前往面向島' : '看全部專欄'}</a>
     </div>
 
     {related.length > 0 && (

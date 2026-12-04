@@ -1,3 +1,15 @@
 # 301 轉址表（Cloudflare Pages / Netlify 格式）：舊網址 新網址 301
 # slug 一旦發布就不改；必須改時在這裡加一行，並確認沒有鏈狀轉址。
 # /cards/old-slug/ /cards/new-slug/ 301
+
+# 2026-12 架構重整：10 主題 → 8 回饋面向＋卡片主題頁
+/topics/cashback/ /best/cashback-cards/ 301
+/topics/miles-travel/ /topics/overseas/ 301
+/topics/new-customer/ /cards/welcome-offers/ 301
+/topics/no-annual-fee/ /cards/themes/no-annual-fee/ 301
+/topics/students-young/ /cards/themes/students/ 301
+/topics/premium/ /cards/themes/premium/ 301
+/topics/basics/ /articles/ 301
+/best/no-annual-fee-cards/ /cards/themes/no-annual-fee/ 301
+/tools/ /match/ 301
+/tools/rewards-calculator/ /match/ 301

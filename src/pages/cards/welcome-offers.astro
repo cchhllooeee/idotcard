@@ -1,0 +1,73 @@
+---
+/**
+ * 首刷禮特案頁：/cards/welcome-offers/
+ * 進行中的新戶首刷禮，依截止日排序；到期的優惠在每日重建時自動下架
+ */
+import { getCollection, getEntry } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import SectionHead from '@/components/ui/SectionHead.astro';
+import CardArt from '@/components/ui/CardArt.astro';
+import { daysUntil, displayDate, isOfferActive, latest } from '@/lib/content';
+import { graph, itemListNode, webPageNode } from '@/lib/seo';
+import { url } from '@/lib/urls';
+
+const offers = (await getCollection('offers', (o) => o.data.type === 'new-customer'))
+  .filter(isOfferActive)
+  .sort((a, b) => a.data.validThrough.getTime() - b.data.validThrough.getTime());
+const rows = await Promise.all(offers.map(async (o) => {
+  const card = (await getEntry('cards', o.data.card.id))!;
+  const bank = (await getEntry('banks', card.data.bank.id))!;
+  return { o, card, bank };
+}));
+const site = Astro.site!;
+const path = url.welcomeOffers();
+const updatedAt = offers.length ? latest(...offers.map((o) => o.data.updatedAt)) : undefined;
+const title = '信用卡首刷禮特案：新戶首刷禮整理（依截止日排序）';
+const description = '整理各銀行信用卡新戶首刷禮的門檻、贈品、登錄方式與截止日，依截止日排序，到期自動下架，每筆附官方活動連結。';
+const crumbs = [{ name: '首頁', href: '/' }, { name: '信用卡', href: url.cards() }, { name: '首刷禮特案', href: path }];
+const jsonLd = graph(site, [
+  ...webPageNode(site, { path, title, description, crumbs, type: 'CollectionPage', dateModified: updatedAt }),
+  itemListNode(site, path, rows.map(({ o }) => ({ name: o.data.title, href: url.offer(o.id) })), '進行中的首刷禮'),
+]);
+---
+
+<BaseLayout {title} {description} {path} {crumbs} {jsonLd} width="wide">
+  <header class="page-head">
+    <span class="eyebrow">信用卡島・特案</span>
+    <h1>首刷禮特案</h1>
+    <p class="lead">{description}</p>
+    <ul class="stats"><li><strong>{rows.length}</strong>個進行中的首刷禮</li>{updatedAt && <li>最後更新 {displayDate(updatedAt)}</li>}</ul>
+  </header>
+
+  <section class="section">
+    <SectionHead title="進行中的首刷禮" desc="依截止日排序，越早截止排越前面" moreHref={url.offers()} moreLabel="全部優惠" />
+    {rows.length === 0 ? <p class="muted">目前沒有進行中的首刷禮，可以先看 <a href={url.offers()}>其他優惠</a>。</p> : (
+      <ul class="grid cols-2">
+        {rows.map(({ o, card, bank }) => (
+          <li class="tile">
+            <div style="display:grid;grid-template-columns:120px 1fr;gap:14px;align-items:center">
+              <CardArt card={card} bank={bank.data.shortName} />
+              <div>
+                <span class="days-left">剩 {daysUntil(o.data.validThrough)} 天</span>
+                <h3 style="margin:2px 0 0"><a href={url.offer(o.id)}>{o.data.title}</a></h3>
+                <p class="small">{card.data.name}・截止 {displayDate(o.data.validThrough)}{o.data.registrationRequired && '・需登錄'}</p>
+              </div>
+            </div>
+            <p>{o.data.summary}</p>
+            <ul class="small" style="margin:0;padding-left:1.2rem">{o.data.details.map((x) => <li>{x}</li>)}</ul>
+            <div class="meta"><a href={url.card(card.id)}>看卡片權益</a><a href={o.data.officialUrl} rel="nofollow noopener" target="_blank">官方活動頁</a></div>
+          </li>
+        ))}
+      </ul>
+    )}
+  </section>
+
+  <section class="section" style="max-width:var(--read)">
+    <h2>首刷禮要注意什麼？</h2>
+    <ul>
+      <li>首刷禮多半限「新戶」，定義通常是近 6 個月或 1 年內未持有該行信用卡，以各行條款為準。</li>
+      <li>多數首刷禮需要在核卡後一定天數內達到消費門檻，並完成活動登錄。</li>
+      <li>贈品常有名額限制，額滿即止；申辦前先看活動頁的名額與截止日。</li>
+    </ul>
+  </section>
+</BaseLayout>

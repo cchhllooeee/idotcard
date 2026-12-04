@@ -1,63 +1,86 @@
-# 主題清單（人工維護，全站 8–15 個）。每篇文章恰好屬於一個 primaryTopic。
-# 新增或改名需人工決定；Agent 不得自行新增。
-- id: cashback
-  name: 現金回饋
-  order: 1
-  description: 現金回饋信用卡怎麼選、回饋上限與通路條件整理，幫你找到日常消費回饋最高的卡。
-  intro: |
-    <p>現金回饋卡是最直覺的信用卡類型：刷多少、回多少，回饋直接折抵帳單或存入帳戶。但「最高 5%」這類廣告數字通常只限特定通路，而且每月有回饋上限。</p>
-    <p>挑卡時先整理自己的消費分布，再比較每張卡在上限內的<strong>實拿回饋</strong>。這個主題從觀念、通路攻略到單卡評測，依序幫你建立判斷方式（範例導讀）。</p>
-  featured: [how-to-choose-cashback-card, cashback-cap-explained, example-cashback-card-review]
-  related: [no-annual-fee, online-shopping, mobile-pay]
-  faq:
-    - q: 現金回饋卡和點數卡哪個比較好？
-      a: 現金回饋不用換算、不會過期，適合不想管點數的人；點數卡在特定兌換方式下價值較高，但需要花時間經營。
-    - q: 現金回饋什麼時候會入帳？
-      a: 多數銀行在次月或次期帳單折抵，部分數位銀行會即時回饋到帳戶，實際以各卡條款為準。
-- id: miles-travel
-  name: 哩程與旅遊
-  order: 2
-  description: 航空哩程累積、旅遊保險與機場貴賓室權益，規劃出國前該知道的信用卡知識。
-  intro: ""
-- id: overseas
-  name: 海外消費
-  order: 3
-  description: 海外刷卡手續費、外幣回饋與跨境網購，降低出國與海淘的刷卡成本。
-  intro: ""
-- id: mobile-pay
-  name: 行動支付
-  order: 4
-  description: LINE Pay、街口、Apple Pay 等行動支付綁卡回饋與注意事項整理。
-  intro: ""
+# 8 大回饋面向（首頁周圍的 8 座島）。人工維護；Agent 不得自行新增或改名。
+# 每篇文章最多屬於一個面向（primaryTopic，選填）；一般消費知識不屬於面向，只出現在消費知識專欄。
+# combo 的卡型與 tip 沿用實驗室「回饋島」原型的文字，不寫特定卡片的數字。
 - id: online-shopping
   name: 網購
+  order: 1
+  description: 蝦皮、momo、PChome 等電商平台的刷卡回饋整理。網購最常刷，也最常被回饋上限卡住。
+  intro: |
+    <p>網購是多數人刷卡次數最多的通路，各家銀行的指定網購加碼也最多，但加碼幾乎都有每月上限。</p>
+    <p>網購的搭卡方式，是用一張指定網購加碼的卡當補位卡，刷到上限後回到主卡。大促檔期另有活動上限，大額採購拆到兩張卡通常比較划算。</p>
+  combo: { main: 國內一般消費無上限型, backup: 網購指定通路加碼型, tip: 大促檔期的回饋常有活動上限。大額採購拆到兩張卡，比全部押在一張划算。 }
+  featured: [example-online-card-review]
+  related: [mobile-pay, overseas]
+  faq:
+    - q: 網購回饋上限用完了怎麼辦？
+      a: 改刷沒有上限的主卡。多數網購加碼卡以每月或每期計算上限，下一期會重新計算。
+- id: overseas
+  name: 海外旅遊
+  order: 2
+  description: 機票、訂房與出國刷卡的回饋與手續費整理。海外是單筆金額最大的消費面向。
+  intro: |
+    <p>海外消費包含出國刷卡、機票、訂房與外幣網購。比較時要把國外交易服務費一起算進去，回饋率扣掉手續費才是實拿。</p>
+    <p>海外的搭卡方式，是用海外一般消費無上限的卡當主卡，再依旅行目的地挑一張有地區加碼的補位卡。</p>
+  combo: { main: 海外一般消費無上限型, backup: 航空哩程聯名卡或地區加碼卡, tip: 海外刷卡一律選當地貨幣結帳。選台幣結帳會多一道動態貨幣轉換（DCC）匯差。 }
+  featured: [japan-travel-credit-card]
+  related: [online-shopping, transport-fuel]
+  faq:
+    - q: 海外刷卡要選當地貨幣還是台幣？
+      a: 選當地貨幣。選台幣結帳屬於動態貨幣轉換（DCC），匯率通常比較差，國外交易服務費也照收。
+- id: dining-delivery
+  name: 餐飲外送
+  order: 3
+  description: 外送平台、餐廳、咖啡與手搖飲的刷卡回饋。小額多筆，最考驗回饋門檻與上限。
+  intro: |
+    <p>餐飲外送的消費特色是小額、多筆、天天發生，回饋門檻與每月上限比回饋率更重要。</p>
+    <p>常點外送的人，可以用外送平台回饋型的卡當補位卡；餐廳與咖啡則看是否有餐飲通路加碼，或綁定行動支付的加碼。</p>
+  combo: { main: 國內一般消費無上限型, backup: 外送平台回饋型或餐飲通路加碼型, tip: 外送常搭配平台會員方案。先算一個月點幾次，再決定要不要買會員搭配回饋卡。 }
+  featured: [food-delivery-credit-card]
+  related: [mobile-pay, supermarket]
+- id: department-store
+  name: 百貨購物
+  order: 4
+  description: 百貨週年慶、Outlet 與家電採購的刷卡回饋。一年一次的大額消費高峰。
+  intro: |
+    <p>百貨購物集中在週年慶與換季檔期，單筆金額大，滿額贈與刷卡回饋通常可以疊加。</p>
+    <p>百貨的搭卡方式，是用百貨聯名卡當補位卡，大額家電再看是否有分期零利率；分期前要確認是否有手續費。</p>
+  combo: { main: 國內一般消費無上限型, backup: 百貨聯名卡, tip: 週年慶的滿額贈和刷卡回饋通常可以疊加，先算好門檻再結帳。 }
+  related: [online-shopping, supermarket]
+- id: mobile-pay
+  name: 行動支付
   order: 5
-  description: 電商平台與網購通路的信用卡回饋比較，以及網購刷卡安全須知。
-  intro: ""
-- id: new-customer
-  name: 新戶首刷
+  description: LINE Pay、Apple Pay、街口等行動支付綁卡回饋。綁對卡等於多一層回饋。
+  intro: |
+    <p>行動支付綁信用卡付款時，回饋可能被認定為行動支付通路，而不是原本的商店通路，要看卡片條款怎麼定義。</p>
+    <p>行動支付的搭卡方式，是挑一張行動支付綁定有加碼的卡當補位卡；電子支付儲值和轉帳多半不算一般消費。</p>
+  combo: { main: 國內一般消費無上限型, backup: 行動支付綁定型, tip: 電子支付儲值和轉帳多半不算一般消費，綁卡前先看排除項目。 }
+  featured: [line-pay-binding-rewards]
+  related: [dining-delivery, online-shopping]
+- id: supermarket
+  name: 超市量販
   order: 6
-  description: 各銀行新戶首刷禮、申辦門檻與領取條件，避免錯過或誤踩條件。
-  intro: ""
-- id: no-annual-fee
-  name: 免年費
+  description: 超市、量販店與會員倉儲的刷卡回饋。家庭開銷的固定大宗。
+  intro: |
+    <p>超市量販是每月固定的家庭開銷，選有超市通路加碼的卡，再疊加會員點數，一年下來差距不小。</p>
+    <p>超市的搭卡方式，是用量販超市聯名卡或有超市加碼的卡當補位卡，上限用完再回到國內一般消費無上限的主卡。</p>
+  combo: { main: 國內一般消費無上限型, backup: 量販超市聯名卡, tip: 有些會員倉儲賣場只收特定卡別，出門前先確認手上那張能不能用。 }
+  featured: [supermarket-credit-card-tips]
+  related: [dining-delivery, department-store]
+- id: transport-fuel
+  name: 交通加油
   order: 7
-  description: 免年費信用卡與年費減免條件整理，讓你持卡不多花冤枉錢。
-  intro: ""
-  featured: [no-annual-fee-card-guide]
-  related: [cashback, students-young]
-- id: students-young
-  name: 學生與小資
+  description: 加油、高鐵、停車與交通卡的刷卡回饋。通勤族每月的固定支出。
+  intro: |
+    <p>交通加油是通勤族每月固定的支出，加油聯名卡通常有每公升折抵或加碼回饋。</p>
+    <p>交通的搭卡方式，是用加油聯名卡或交通通路加碼型的卡當補位卡；交通卡自動加值多半不計回饋。</p>
+  combo: { main: 國內一般消費無上限型, backup: 加油聯名卡或交通通路加碼型, tip: 交通卡自動加值多半不計回饋，通勤族要另外看交通類加碼。 }
+  related: [overseas, bills-subscriptions]
+- id: bills-subscriptions
+  name: 繳費訂閱
   order: 8
-  description: 第一張信用卡怎麼選、學生與社會新鮮人的申辦條件與用卡觀念。
-  intro: ""
-- id: premium
-  name: 高端卡
-  order: 9
-  description: 無限卡、世界卡等高端卡權益、年費與是否值得持有的評估方式。
-  intro: ""
-- id: basics
-  name: 信用卡基礎知識
-  order: 10
-  description: 帳單、循環利息、信用額度與聯徵分數等信用卡基本觀念，一次講清楚。
-  intro: ""
+  description: 保費、稅款、水電瓦斯與影音訂閱的刷卡回饋。金額大或每月固定，但回饋常被排除。
+  intro: |
+    <p>繳費與訂閱都是固定支出：保費、稅款金額大，影音與雲端訂閱每月自動扣款。這兩類常被列為回饋排除項目。</p>
+    <p>繳費的搭卡方式，是找有明列保費回饋的卡；訂閱服務若以外幣扣款，要把國外交易手續費算進去。</p>
+  combo: { main: 國內一般消費無上限型, backup: 保費回饋型或數位訂閱加碼型, tip: 多數卡片繳稅、繳費沒有回饋或回饋較低。不少訂閱以外幣扣款，會被收國外交易手續費。 }
+  related: [transport-fuel, online-shopping]

@@ -1,0 +1,30 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { themeCards } from '@/lib/content';
+import { graph, itemListNode, webPageNode } from '@/lib/seo';
+import { url } from '@/lib/urls';
+
+const [themes, cards] = await Promise.all([getCollection('themes'), getCollection('cards')]);
+const sorted = themes.sort((a, b) => a.data.order - b.data.order);
+const site = Astro.site!;
+const path = url.themes();
+const title = '信用卡主題：免年費、學生、高端、聯名、數位銀行';
+const description = '依卡片屬性整理信用卡：免年費、學生與新鮮人、高端卡、聯名卡、數位銀行卡，每個主題附推薦與比較表。';
+const crumbs = [{ name: '首頁', href: '/' }, { name: '信用卡', href: url.cards() }, { name: '信用卡主題', href: path }];
+const jsonLd = graph(site, [...webPageNode(site, { path, title, description, crumbs, type: 'CollectionPage' }), itemListNode(site, path, sorted.map((t) => ({ name: t.data.name, href: url.theme(t.id) })))]);
+---
+
+<BaseLayout {title} {description} {path} {crumbs} {jsonLd}>
+  <h1>信用卡主題</h1>
+  <p class="muted">{description}</p>
+  <ul class="grid cols-2">
+    {sorted.map((t) => (
+      <li class="tile">
+        <h2 style="margin:0;font-size:1.05rem"><a href={url.theme(t.id)}>{t.data.name}</a></h2>
+        <p>{t.data.description}</p>
+        <span class="meta">{themeCards(t, cards).length} 張卡</span>
+      </li>
+    ))}
+  </ul>
+</BaseLayout>

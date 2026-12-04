@@ -34,7 +34,9 @@
 | 權益調整、新卡發行 | 快訊 | `src/content/news/` |
 | 「XX是什麼」 | 詞彙 | `src/content/glossary/` |
 
-卡片頁、銀行頁、通路頁、優惠頁由 `src/data/` 自動產生，不用寫文章。
+卡片頁、銀行頁、通路頁、優惠頁、首刷禮特案頁（`/cards/welcome-offers/`）由 `src/data/` 自動產生，不用寫文章。信用卡主題頁（`/cards/themes/[id]/`：免年費、學生、高端、聯名、數位銀行）的推薦與導讀在 `src/data/registries/themes.yaml`，卡片用 `themes: [...]` 宣告所屬主題；「免年費信用卡推薦」這類屬性型排行一律放主題頁，不另開排行榜。
+
+**網站結構**：首頁島嶼群＝中央信用卡島（`/cards/` 篩選頁）＋ 8 座回饋面向島（`/topics/[id]/`：網購、海外旅遊、餐飲外送、百貨購物、行動支付、超市量販、交通加油、繳費訂閱）。頁首橫幅連到首刷禮、排行榜、我的搭卡地圖（`/match/`）、消費知識專欄（`/articles/`）、優惠。
 
 3. 在 brief 寫明這篇的**資訊增益**：試算、表格整理、權益變動歷史、實測或原創圖表，至少一項。沒有就不要寫。
 
@@ -49,7 +51,7 @@ title: 現金回饋信用卡怎麼選？4 個步驟算出最適合你的卡   # 
 description: 120 字內的搜尋摘要，寫出這頁能解決什麼問題   # 40–160 字
 summary: 40–60 字，直接回答標題問題                      # 頁首「重點摘要」，AI 最常擷取這段
 type: guide
-primaryTopic: cashback          # 恰好一個，從 registries/topics.yaml 選
+primaryTopic: supermarket       # 選填，最多一個回饋面向（registries/topics.yaml）；一般消費知識不填，只出現在消費知識專欄
 tags: [supermarket, annual-fee] # 2–5 個，從 registries/tags.yaml 選
 cards: [example-cashback]       # 內文提到的卡全部列出
 banks: []

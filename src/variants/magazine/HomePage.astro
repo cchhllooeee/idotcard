@@ -50,7 +50,7 @@ const latestNews = news.sort(byUpdatedDesc).slice(0, 4);
     <p class="home-tagline">{SITE.tagline}</p>
     <p class="home-lead">選一座島，看那個消費場景該怎麼搭卡；每張卡的回饋都對照銀行官網，附資料核對日期。</p>
     <div class="home-actions">
-      <a class="mz-btn" href={url.tool('rewards-calculator')}>試算我的回饋 →</a>
+      <a class="mz-btn" href={url.match()}>打開我的搭卡地圖 →</a>
       <a class="mz-more" href={url.cards()}>看全部信用卡</a>
       <form class="search-box home-search" action="/search/" method="get" role="search">
         <label class="sr-only" for="q">搜尋信用卡、銀行或問題</label>
@@ -62,7 +62,7 @@ const latestNews = news.sort(byUpdatedDesc).slice(0, 4);
 
   <div class="mz-home-top mz-section">
     <section aria-labelledby="mz-picks">
-      <div class="mz-section-head"><h2 id="mz-picks">編輯部推薦</h2><a class="mz-more" href={url.articles()}>看全部文章</a></div>
+      <div class="mz-section-head"><h2 id="mz-picks">編輯部推薦</h2><a class="mz-more" href={url.articles()}>消費知識專欄</a></div>
       <ul class="mz-grid c3">{picks.slice(0, 6).map((p) => <li><PostCard post={p} /></li>)}</ul>
     </section>
     <RankList {week} {all} />

@@ -19,7 +19,8 @@ merchantRewards:
   - merchant: example-ecommerce
     ratePercent: 4
     capPerMonth: 400
-topics: [online-shopping, no-annual-fee]
+topics: [online-shopping]
+themes: [no-annual-fee, digital]
 similar: [example-nofee]
 officialUrl: https://example.com/digital-bank/online-card
 art: { from: '#7c3aed', to: '#1e1b4b' }

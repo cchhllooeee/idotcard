@@ -98,9 +98,9 @@ const cardBanks = await Promise.all(cards.map(async (c) => ({ c, bank: (await ge
           </div>
         )}
         <div class="aside-box">
-          <strong>試算工具</strong>
-          <p class="small" style="margin:0 0 10px">輸入月消費，算出各卡實拿回饋。</p>
-          <a class="btn" href={url.tool('rewards-calculator')}>回饋試算器</a>
+          <strong>我的搭卡地圖</strong>
+          <p class="small" style="margin:0 0 10px">填各面向月消費，搭出主卡＋補位卡。</p>
+          <a class="btn" href={url.match()}>開始搭卡</a>
         </div>
       </div>
     </aside>

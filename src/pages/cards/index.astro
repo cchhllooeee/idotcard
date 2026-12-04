@@ -1,35 +1,95 @@
 ---
+/**
+ * 信用卡篩選頁：/cards/（點首頁的信用卡島會到這裡）
+ * 依銀行、年費、卡組織、回饋面向、主題即時篩選；所有卡片都完整輸出在 HTML，篩選狀態不產生新網址
+ */
 import { getCollection } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import CardTile from '@/components/ui/CardTile.astro';
+import { topRate } from '@/lib/content';
 import { graph, itemListNode, webPageNode } from '@/lib/seo';
 import { url } from '@/lib/urls';
-import { feeShort, topRate } from '@/lib/content';
 
-const cards = (await getCollection('cards')).sort((a, b) => Number(a.data.status === 'discontinued') - Number(b.data.status === 'discontinued') || a.data.name.localeCompare(b.data.name, 'zh-Hant'));
+const [cards, banks, topics, themes] = await Promise.all([getCollection('cards'), getCollection('banks'), getCollection('topics'), getCollection('themes')]);
+const active = cards.filter((c) => c.data.status === 'active').sort((a, b) => topRate(b.data).ratePercent - topRate(a.data).ratePercent);
+const usedBanks = banks.filter((b) => active.some((c) => c.data.bank.id === b.id));
+const networks = [...new Set(active.flatMap((c) => c.data.networks))];
+const sortedTopics = topics.sort((a, b) => a.data.order - b.data.order);
+const sortedThemes = themes.sort((a, b) => a.data.order - b.data.order);
 const site = Astro.site!;
 const path = url.cards();
-const title = '信用卡總覽：所有卡片的回饋與年費一次看';
-const description = '整理台灣各銀行信用卡的回饋、年費與適合族群，每張卡附官方來源與資料核對日期，可依需求篩選比較。';
+const title = '信用卡篩選：依銀行、年費、回饋面向找卡';
+const description = '一次比較所有信用卡，可依發卡銀行、年費、卡組織、回饋面向與卡片主題篩選，每張卡附官方來源與資料核對日期。';
 const crumbs = [{ name: '首頁', href: '/' }, { name: '信用卡', href: path }];
-const items = cards.map((c) => ({ name: c.data.name, href: url.card(c.id) }));
-const jsonLd = graph(site, [...webPageNode(site, { path, title, description, crumbs, type: 'CollectionPage' }), itemListNode(site, path, items)]);
+const jsonLd = graph(site, [...webPageNode(site, { path, title, description, crumbs, type: 'CollectionPage' }), itemListNode(site, path, active.map((c) => ({ name: c.data.name, href: url.card(c.id) })))]);
 ---
 
-<BaseLayout {title} {description} {path} {crumbs} {jsonLd}>
-  <h1>信用卡總覽</h1>
-  <p>{description}</p>
-  <table>
-    <thead><tr><th scope="col">卡片</th><th scope="col">年費</th><th scope="col">主打回饋</th><th scope="col">適合</th></tr></thead>
-    <tbody>
-      {cards.map((c) => (
-        <tr>
-          <td><a href={url.card(c.id)}>{c.data.name}</a>{c.data.status === 'discontinued' && <span class="badge">停發</span>}</td>
-          <td>{feeShort(c.data)}</td>
-          <td>{topRate(c.data).ratePercent}%<br /><span class="muted small">{topRate(c.data).label}</span></td>
-          <td>{c.data.bestFor[0]}</td>
-        </tr>
-      ))}
-    </tbody>
-  </table>
-  <p>依銀行瀏覽：<a href={url.banks()}>銀行列表</a>｜依通路瀏覽：<a href={url.merchants()}>通路列表</a></p>
+<BaseLayout {title} {description} {path} {crumbs} {jsonLd} width="wide">
+  <header class="page-head">
+    <span class="eyebrow">信用卡島</span>
+    <h1>信用卡篩選</h1>
+    <p class="lead">{description}</p>
+    <ul class="chips" style="margin-top:14px" aria-label="信用卡島的其他頁面">
+      <li><a href={url.welcomeOffers()}>首刷禮特案</a></li>
+      <li><a href={url.bestIndex()}>排行榜</a></li>
+      {sortedThemes.map((t) => <li><a href={url.theme(t.id)}>{t.data.name}</a></li>)}
+      <li><a href={url.banks()}>依銀行</a></li>
+    </ul>
+  </header>
+
+  <form class="card-filter" data-card-filter aria-label="篩選信用卡">
+    <label>發卡銀行<select name="bank"><option value="">全部</option>{usedBanks.map((b) => <option value={b.id}>{b.data.shortName}</option>)}</select></label>
+    <label>年費<select name="fee"><option value="">全部</option><option value="free">免年費</option><option value="paid">有年費</option></select></label>
+    <label>卡組織<select name="net"><option value="">全部</option>{networks.map((n) => <option value={n}>{n.toUpperCase()}</option>)}</select></label>
+    <label>回饋面向<select name="topic"><option value="">全部</option>{sortedTopics.map((t) => <option value={t.id}>{t.data.name}</option>)}</select></label>
+    <label>主題<select name="theme"><option value="">全部</option>{sortedThemes.map((t) => <option value={t.id}>{t.data.name}</option>)}</select></label>
+    <label>排序<select name="sort"><option value="rate">主打回饋高→低</option><option value="fee">年費低→高</option></select></label>
+    <output class="muted small" data-count>{active.length} 張卡</output>
+  </form>
+
+  <ul class="grid cols-4" data-card-grid style="margin-top:16px">
+    {active.map((c) => (
+      <li data-bank={c.data.bank.id} data-fee={c.data.annualFee.amount ?? ''} data-net={c.data.networks.join(' ')}
+        data-topic={c.data.topics.map((t) => t.id).join(' ')} data-theme={c.data.themes.map((t) => t.id).join(' ')} data-rate={topRate(c.data).ratePercent}>
+        <CardTile card={c} />
+      </li>
+    ))}
+  </ul>
+  <p class="muted" data-empty hidden>沒有符合條件的卡，換個條件試試。</p>
 </BaseLayout>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('[data-card-filter]');
+  const grid = document.querySelector<HTMLUListElement>('[data-card-grid]');
+  if (form && grid) {
+    const items = [...grid.children] as HTMLLIElement[];
+    const out = form.querySelector('[data-count]')!;
+    const empty = document.querySelector<HTMLElement>('[data-empty]')!;
+    const apply = () => {
+      const f = Object.fromEntries(new FormData(form)) as Record<string, string>;
+      let n = 0;
+      for (const li of items) {
+        const d = li.dataset, fee = d.fee === '' ? NaN : Number(d.fee);
+        const ok = (!f.bank || d.bank === f.bank)
+          && (!f.fee || (f.fee === 'free' ? fee === 0 : fee > 0))
+          && (!f.net || (d.net ?? '').split(' ').includes(f.net))
+          && (!f.topic || (d.topic ?? '').split(' ').includes(f.topic))
+          && (!f.theme || (d.theme ?? '').split(' ').includes(f.theme));
+        li.hidden = !ok; if (ok) n++;
+      }
+      items.sort((a, b) => f.sort === 'fee'
+        ? (Number(a.dataset.fee || 1e9) - Number(b.dataset.fee || 1e9))
+        : Number(b.dataset.rate) - Number(a.dataset.rate)).forEach((li) => grid.appendChild(li));
+      out.textContent = `${n} 張卡`;
+      empty.hidden = n > 0;
+    };
+    form.addEventListener('change', apply);
+  }
+</script>
+
+<style>
+  .card-filter { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; margin-top: 20px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+  .card-filter label { display: flex; flex-direction: column; gap: 4px; font-size: 0.8125rem; font-weight: 700; color: var(--muted); }
+  .card-filter select { font: inherit; font-size: 0.9rem; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); min-width: 120px; }
+  .card-filter output { margin-left: auto; align-self: center; }
+</style>

@@ -14,13 +14,14 @@ export const SITE = {
   logo: '/favicon.svg',
 } as const;
 
+/** 頁首橫幅：延伸頁面入口 */
 export const NAV = [
   { href: '/cards/', label: '信用卡' },
-  { href: '/best/', label: '推薦排行' },
+  { href: '/cards/welcome-offers/', label: '首刷禮' },
+  { href: '/best/', label: '排行榜' },
+  { href: '/match/', label: '我的搭卡地圖' },
+  { href: '/articles/', label: '消費知識專欄' },
   { href: '/offers/', label: '優惠' },
-  { href: '/topics/', label: '主題' },
-  { href: '/tools/', label: '工具' },
-  { href: '/search/', label: '搜尋' },
 ] as const;
 
 export const TRUST_LINKS = [

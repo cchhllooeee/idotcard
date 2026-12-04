@@ -28,7 +28,8 @@ merchantRewards:
     ratePercent: 5
     capPerMonth: 150
     note: 需綁定行動支付
-topics: [cashback, no-annual-fee]
+topics: [supermarket, dining-delivery]
+themes: []
 similar: [example-miles]
 officialUrl: https://example.com/bank/cashback-card
 sponsored: false

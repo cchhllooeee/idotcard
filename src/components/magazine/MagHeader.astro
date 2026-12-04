@@ -3,18 +3,12 @@
 import { getCollection } from 'astro:content';
 import TopicIcon from './TopicIcon.astro';
 import BrandLogo from '@/components/layout/BrandLogo.astro';
-import { SITE } from '@/lib/site';
+import { NAV, SITE } from '@/lib/site';
 import { url } from '@/lib/urls';
 interface Props { current?: string }
 const { current } = Astro.props;
 const topics = (await getCollection('topics')).sort((a, b) => a.data.order - b.data.order);
-const main = [
-  { href: url.cards(), label: '信用卡' },
-  { href: url.bestIndex(), label: '推薦排行' },
-  { href: url.offers(), label: '優惠情報' },
-  { href: url.newsIndex(), label: '權益快訊' },
-  { href: url.tools(), label: '試算工具' },
-];
+const main = NAV;
 ---
 
 <header class="mz-header" data-pagefind-ignore>

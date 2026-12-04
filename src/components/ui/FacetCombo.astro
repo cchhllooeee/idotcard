@@ -1,0 +1,18 @@
+---
+/** 面向頁的「搭卡建議」：這個回饋面向的主卡卡型＋補位卡卡型＋一句眉角（卡型不寫數字，數字看卡片頁） */
+import { url } from '@/lib/urls';
+interface Props { name: string; combo: { main: string; backup: string; tip: string } }
+const { name, combo } = Astro.props;
+---
+
+<section class="section" aria-labelledby="facet-combo">
+  <h2 id="facet-combo" style="margin-bottom:12px">{name}怎麼搭卡？</h2>
+  <div class="combo">
+    <div class="combo-card"><span class="k">Main card</span><strong>主卡</strong><p>{combo.main}</p></div>
+    <span class="combo-op" aria-hidden="true">＋</span>
+    <div class="combo-card"><span class="k">Backup card</span><strong>補位卡</strong><p>{combo.backup}</p></div>
+    <span class="combo-op" aria-hidden="true">＝</span>
+    <div class="combo-card result"><span class="k">Tip</span><strong>{name}眉角</strong><p>{combo.tip}</p></div>
+  </div>
+  <div class="combo-actions"><a class="btn" href={url.match()}>用我的搭卡地圖算我的組合 →</a></div>
+</section>

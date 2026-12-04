@@ -6,7 +6,7 @@ import { graph, webPageNode } from '@/lib/seo';
 
 const all = await indexableUrls();
 const labels: Record<(typeof SITEMAP_GROUPS)[number], string> = {
-  pages: '網站導覽', topics: '主題', cards: '信用卡', entities: '銀行、通路與優惠', articles: '文章、快訊、排行與比較', glossary: '詞彙表',
+  pages: '網站導覽', topics: '8 大回饋面向與標籤', cards: '信用卡', entities: '銀行、通路與優惠', articles: '消費知識專欄、快訊、排行與比較', glossary: '詞彙表',
 };
 const site = Astro.site!;
 const path = '/sitemap/';

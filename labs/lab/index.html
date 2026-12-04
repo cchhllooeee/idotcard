@@ -442,21 +442,25 @@ const TYPE={cmp:"化合反應：合成新元素",iso:"同位素：同一族消�
    優先用元素專屬頁，其次用消費族的預設頁，最後補試算器與推薦排行。 */
 const PG={
   japan:{t:"日本旅遊信用卡推薦：4 張卡回饋、上限與交通卡攻略（2026）",u:"../../articles/japan-travel-credit-card/"},
-  overseas:{t:"海外消費信用卡指南：推薦卡片與完整攻略",u:"../../topics/overseas/"},
-  online:{t:"網購信用卡指南：推薦卡片與完整攻略",u:"../../topics/online-shopping/"},
+  overseas:{t:"海外旅遊島：海外旅遊刷什麼卡？搭卡建議與推薦卡片",u:"../../topics/overseas/"},
+  online:{t:"網購島：網購刷什麼卡？搭卡建議與推薦卡片",u:"../../topics/online-shopping/"},
   delivery:{t:"外送平台刷什麼卡？綁卡回饋與上限整理",u:"../../articles/food-delivery-credit-card/"},
   grocery:{t:"超市刷什麼卡？量販超市回饋最大化的 3 個方法",u:"../../articles/supermarket-credit-card-tips/"},
   mobile:{t:"行動支付綁卡回饋怎麼算？通路認定與加碼條件說明",u:"../../articles/line-pay-binding-rewards/"},
   choose:{t:"現金回饋信用卡怎麼選？4 個步驟算出最適合你的卡",u:"../../articles/how-to-choose-cashback-card/"},
   cap:{t:"回饋上限是什麼？一次看懂「最高 5%」背後的計算",u:"../../articles/cashback-cap-explained/"},
-  basics:{t:"信用卡基礎知識主題：帳單、循環利息、額度與聯徵",u:"../../topics/basics/"},
+  column:{t:"消費知識專欄：用卡觀念與回饋攻略",u:"../../articles/"},
   best:{t:"現金回饋信用卡推薦：依消費習慣挑選的最佳選擇",u:"../../best/cashback-cards/"},
-  calc:{t:"信用卡回饋試算器：輸入月消費算出實拿回饋",u:"../../tools/rewards-calculator/"},
+  calc:{t:"我的搭卡地圖：填消費習慣，搭出主卡＋補位卡",u:"../../match/"},
+  dining:{t:"餐飲外送島：餐飲外送刷什麼卡？搭卡建議與推薦卡片",u:"../../topics/dining-delivery/"},
+  dept:{t:"百貨購物島：百貨購物刷什麼卡？搭卡建議與推薦卡片",u:"../../topics/department-store/"},
+  transit:{t:"交通加油島：交通加油刷什麼卡？搭卡建議與推薦卡片",u:"../../topics/transport-fuel/"},
+  bills:{t:"繳費訂閱島：繳費訂閱刷什麼卡？搭卡建議與推薦卡片",u:"../../topics/bills-subscriptions/"},
 };
 const PG_EL={Jp:"japan",Ft:"japan",Ue:"delivery",Fp:"delivery",Ub:"choose",Lp:"mobile",Ap:"mobile"};
-const PG_FAM={travel:"overseas",online:"online",delivery:"delivery",dining:"best",dept:"best",grocery:"grocery",transit:"choose",bills:"basics",subs:"cap",mobile:"mobile"};
+const PG_FAM={travel:"overseas",online:"online",delivery:"delivery",dining:"dining",dept:"dept",grocery:"grocery",transit:"transit",bills:"bills",subs:"bills",mobile:"mobile"};
 const reads=(ea,eb)=>{
-  const keys=[PG_EL[ea.s]||PG_FAM[ea.f],PG_EL[eb.s]||PG_FAM[eb.f],"calc","best","choose"];
+  const keys=[PG_EL[ea.s]||PG_FAM[ea.f],PG_EL[eb.s]||PG_FAM[eb.f],"calc","best","column"];
   return [...new Set(keys)].slice(0,3).map(k=>PG[k]);
 };
 const sp=s=>`<span class="s" style="background:${F[EL[s].f].c}">${s}</span>`;

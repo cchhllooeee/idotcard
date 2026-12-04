@@ -33,6 +33,7 @@ rewards:
     validFrom: 2026-04-01
     validThrough: 2026-12-31
 topics: [overseas]
+themes: []
 similar: [esun-kumamon, taishin-richart]
 officialUrl: https://www.fubon.com/banking/personal/credit_card/all_card/omiyage/omiyage.htm
 art: { from: '#0e7c66', to: '#073b33' }

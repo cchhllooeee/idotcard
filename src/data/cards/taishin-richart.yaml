@@ -19,7 +19,8 @@ rewards:
   - scope: 一般消費
     ratePercent: 0.3
     conditions: 無上限，部分項目不回饋
-topics: [overseas, miles-travel]
+topics: [overseas]
+themes: [digital]
 similar: [ctbc-uniopen, fubon-j]
 officialUrl: https://www.taishinbank.com.tw/TSB/personal/credit/intro/overview/cg047/card001/
 art: { from: '#1f2a44', to: '#0a0f1c' }

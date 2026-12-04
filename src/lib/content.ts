@@ -63,6 +63,14 @@ export function isTagIndexable(tag: CollectionEntry<'tags'>, count: number) {
   return count >= TAG_INDEX_MIN_ARTICLES && tag.data.description.trim().length > 0;
 }
 
+// ---------- 信用卡主題頁索引規則 ----------
+
+/** 主題頁至少要有 2 張卡且有導讀才索引，避免薄頁 */
+export const themeCards = (theme: CollectionEntry<'themes'>, cards: CollectionEntry<'cards'>[]) =>
+  cards.filter((c) => c.data.status === 'active' && c.data.themes.some((t) => t.id === theme.id));
+export const isThemeIndexable = (theme: CollectionEntry<'themes'>, cards: CollectionEntry<'cards'>[]) =>
+  themeCards(theme, cards).length >= 2 && theme.data.intro.trim().length > 0;
+
 // ---------- 實體反向連結（「提到它的內容」） ----------
 
 export type Mention = { kind: string; title: string; href: string; updatedAt: Date };
@@ -104,7 +112,7 @@ export function relatedArticles(current: CollectionEntry<'articles'>, all: Colle
   return all
     .filter((a) => a.id !== current.id)
     .map((a) => {
-      let score = a.data.primaryTopic.id === current.data.primaryTopic.id ? 3 : 0;
+      let score = a.data.primaryTopic && a.data.primaryTopic.id === current.data.primaryTopic?.id ? 3 : 0;
       score += a.data.cards.filter((c) => cards.has(c.id)).length * 2;
       score += a.data.tags.filter((t) => tags.has(t.id)).length;
       return { a, score };
@@ -120,7 +128,7 @@ export function relatedArticles(current: CollectionEntry<'articles'>, all: Colle
 export type IndexableUrl = { path: string; title: string; lastmod: Date; group: string };
 
 export async function indexableUrls(): Promise<IndexableUrl[]> {
-  const [topics, tags, authors, banks, merchants, cards, offers, tools, articles, news, best, compare, glossary, pages] =
+  const [topics, tags, authors, banks, merchants, cards, offers, themes, articles, news, best, compare, glossary, pages] =
     await Promise.all([
       getCollection('topics'),
       getCollection('tags'),
@@ -129,7 +137,7 @@ export async function indexableUrls(): Promise<IndexableUrl[]> {
       getCollection('merchants'),
       getCollection('cards'),
       getCollection('offers'),
-      getCollection('tools'),
+      getCollection('themes'),
       published('articles'),
       published('news'),
       published('best'),
@@ -148,12 +156,14 @@ export async function indexableUrls(): Promise<IndexableUrl[]> {
     { path: url.banks(), title: '銀行列表', lastmod: newest(banks), group: 'pages' },
     { path: url.merchants(), title: '通路列表', lastmod: newest(merchants), group: 'pages' },
     { path: url.offers(), title: '信用卡優惠總覽', lastmod: newest(offers), group: 'pages' },
-    { path: url.topics(), title: '主題列表', lastmod: newest(articles), group: 'pages' },
-    { path: url.articles(), title: '全部文章', lastmod: newest(articles), group: 'pages' },
+    { path: url.topics(), title: '8 大回饋面向', lastmod: newest(articles), group: 'pages' },
+    { path: url.themes(), title: '信用卡主題', lastmod: newest(cards), group: 'cards' },
+    { path: url.articles(), title: '消費知識專欄', lastmod: newest(articles), group: 'pages' },
     { path: url.newsIndex(), title: '權益快訊', lastmod: newest(news), group: 'pages' },
     { path: url.bestIndex(), title: '推薦排行', lastmod: newest(best), group: 'pages' },
     { path: url.compareIndex(), title: '信用卡比較', lastmod: newest(compare), group: 'pages' },
-    { path: url.tools(), title: '試算工具', lastmod: newest(tools), group: 'pages' },
+    { path: url.match(), title: '我的搭卡地圖', lastmod: now, group: 'pages' },
+    { path: url.welcomeOffers(), title: '信用卡首刷禮特案', lastmod: newest(offers.filter((o) => o.data.type === 'new-customer' && !isOfferExpired(o))), group: 'cards' },
     { path: url.glossary(), title: '信用卡詞彙表', lastmod: newest(glossary), group: 'pages' },
     { path: url.authors(), title: '作者與審稿團隊', lastmod: now, group: 'pages' },
     { path: url.sitemap(), title: '網站地圖', lastmod: now, group: 'pages' },
@@ -162,7 +172,7 @@ export async function indexableUrls(): Promise<IndexableUrl[]> {
     ...topics.map((t) => ({
       path: url.topic(t.id),
       title: t.data.name,
-      lastmod: newest(articles.filter((a) => a.data.primaryTopic.id === t.id)),
+      lastmod: newest(articles.filter((a) => a.data.primaryTopic?.id === t.id)),
       group: 'topics',
     })),
     ...tags
@@ -183,7 +193,9 @@ export async function indexableUrls(): Promise<IndexableUrl[]> {
     ...visible(news).map((n) => ({ path: url.news(n.id), title: n.data.title, lastmod: n.data.updatedAt, group: 'articles' })),
     ...visible(best).map((b) => ({ path: url.best(b.id), title: b.data.title, lastmod: b.data.updatedAt, group: 'articles' })),
     ...visible(compare).map((c) => ({ path: url.compare(c.id), title: c.data.title, lastmod: c.data.updatedAt, group: 'articles' })),
-    ...tools.map((t) => ({ path: url.tool(t.id), title: t.data.name, lastmod: t.data.updatedAt, group: 'pages' })),
+    ...themes
+      .filter((t) => isThemeIndexable(t, cards))
+      .map((t) => ({ path: url.theme(t.id), title: t.data.name, lastmod: newest(cards.filter((c) => c.data.themes.some((x) => x.id === t.id))), group: 'cards' })),
     ...glossary.map((g) => ({ path: url.term(g.id), title: g.data.term, lastmod: g.data.updatedAt, group: 'glossary' })),
   ];
   return out;

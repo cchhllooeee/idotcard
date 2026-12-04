@@ -13,7 +13,8 @@ rewards:
     ratePercent: 1.2
   - scope: 海外消費
     ratePercent: 3
-topics: [premium, miles-travel, overseas]
+topics: [overseas]
+themes: [premium]
 similar: [example-miles]
 officialUrl: https://example.com/bank/infinite-card
 art: { from: '#1f2937', to: '#000000' }

@@ -6,6 +6,12 @@ export const url = {
   home: () => '/',
   card: (id: string) => `/cards/${id}/`,
   cards: () => '/cards/',
+  /** 信用卡主題頁（卡片屬性）與首刷禮特案頁。這兩個路徑是 /cards/ 底下的保留字，卡片 id 不能用 */
+  theme: (id: string) => `/cards/themes/${id}/`,
+  themes: () => '/cards/themes/',
+  welcomeOffers: () => '/cards/welcome-offers/',
+  /** 我的搭卡地圖（功能頁） */
+  match: () => '/match/',
   bank: (id: string) => `/banks/${id}/`,
   banks: () => '/banks/',
   merchant: (id: string) => `/merchants/${id}/`,
@@ -24,8 +30,6 @@ export const url = {
   bestIndex: () => '/best/',
   compare: (id: string) => `/compare/${id}/`,
   compareIndex: () => '/compare/',
-  tool: (id: string) => `/tools/${id}/`,
-  tools: () => '/tools/',
   term: (id: string) => `/glossary/${id}/`,
   glossary: () => '/glossary/',
   author: (id: string) => `/authors/${id}/`,
@@ -34,6 +38,9 @@ export const url = {
   search: () => '/search/',
   sitemap: () => '/sitemap/',
 };
+
+/** /cards/ 底下不能當卡片 id 的保留字 */
+export const RESERVED_CARD_IDS = ['themes', 'welcome-offers'];
 
 export function absolute(path: string, site: URL | undefined): string {
   if (!site) throw new Error('astro.config.mjs 缺少 site 設定');

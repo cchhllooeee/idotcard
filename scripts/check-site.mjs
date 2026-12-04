@@ -47,16 +47,22 @@ const decode = (s) => s.replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&
 const files = await walk(DIST);
 const routes = new Set(files.map(toRoute));
 const pages = new Map();
+const redirects = new Set();
 
 for (const file of files.filter((f) => f.endsWith('.html'))) {
   const route = toRoute(file);
-  const html = await readFile(file, 'utf8');
+  const raw = await readFile(file, 'utf8');
+  // <script> 內容（含 JSON-LD 與內嵌程式的樣板字串）不是頁面連結；JSON-LD 另外解析
+  const html = raw;
+  const htmlNoScript = raw.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '');
   // Demo 站全站 noindex 時，以 data-original 記錄的原始設定檢查
+  // Astro 產生的轉址頁（meta refresh）不是內容頁，跳過
+  if (/<meta http-equiv="refresh"/i.test(raw)) { redirects.add(route); continue; }
   const robotsTag = html.match(/<meta name="robots"[^>]*>/)?.[0] ?? '';
   const robots = robotsTag.match(/data-original="([^"]*)"/)?.[1] ?? robotsTag.match(/content="([^"]*)"/)?.[1] ?? '';
-  const main = html.match(/<main[\s\S]*?<\/main>/)?.[0] ?? '';
+  const main = htmlNoScript.match(/<main[\s\S]*?<\/main>/)?.[0] ?? '';
   const links = [...main.matchAll(/<a\s[^>]*href="([^"]+)"/g)].map((m) => decode(m[1]));
-  const allLinks = [...html.matchAll(/<a\s[^>]*href="([^"]+)"/g)].map((m) => decode(m[1]));
+  const allLinks = [...htmlNoScript.matchAll(/<a\s[^>]*href="([^"]+)"/g)].map((m) => decode(m[1]));
   pages.set(route, {
     route,
     noindex: robots.includes('noindex'),

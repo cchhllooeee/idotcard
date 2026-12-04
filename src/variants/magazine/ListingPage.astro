@@ -47,7 +47,7 @@ const pageSuffix = p.current > 1 ? `（第 ${p.current} 頁）` : '';
   <header class="mz-list-head" style={`--t1:${t1};--t2:${t2}`}>
     <span class="icon"><TopicIcon id={p.themeTopic} size={40} /></span>
     <div>
-      <span class="small" style="opacity:.85">{p.kind === 'topic' ? '主題' : '標籤'}</span>
+      <span class="small" style="opacity:.85">{p.kind === 'topic' ? '回饋面向島' : '標籤'}</span>
       <h1>{p.name}{pageSuffix}</h1>
       <p>{p.description}</p>
       <div class="mz-stats"><span>{p.totalCount} 篇文章</span>{updated && <span>最後更新 {displayDate(updated)}</span>}</div>

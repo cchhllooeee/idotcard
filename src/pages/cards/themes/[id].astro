@@ -1,0 +1,90 @@
+---
+/**
+ * 信用卡主題頁（卡片屬性）：/cards/themes/[id]/
+ * 頁首 → 導讀 → 主題推薦（取代同一搜尋意圖的排行榜）→ 本主題全部卡片 → 常見問題 → 其他主題
+ * 至少 2 張卡且有導讀才索引，否則 noindex, follow
+ */
+import { getCollection, getEntry } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import SectionHead from '@/components/ui/SectionHead.astro';
+import CardTile from '@/components/ui/CardTile.astro';
+import Faq from '@/components/content/Faq.astro';
+import { feeShort, isThemeIndexable, themeCards, topRate } from '@/lib/content';
+import { faqNode, graph, itemListNode, webPageNode } from '@/lib/seo';
+import { url } from '@/lib/urls';
+
+export async function getStaticPaths() {
+  const themes = await getCollection('themes');
+  return themes.map((theme) => ({ params: { id: theme.id }, props: { theme } }));
+}
+
+const { theme } = Astro.props;
+const d = theme.data;
+const site = Astro.site!;
+const path = url.theme(theme.id);
+const [allCards, themes] = await Promise.all([getCollection('cards'), getCollection('themes')]);
+const cards = themeCards(theme, allCards);
+const picks = await Promise.all(d.picks.map(async (p) => ({ ...p, entry: (await getEntry('cards', p.card.id))! })));
+const indexable = isThemeIndexable(theme, allCards);
+const others = themes.filter((t) => t.id !== theme.id).sort((a, b) => a.data.order - b.data.order);
+const title = `${d.name}推薦：${cards.length} 張卡的回饋、年費與適合族群`;
+const description = d.description;
+const crumbs = [{ name: '首頁', href: '/' }, { name: '信用卡', href: url.cards() }, { name: '信用卡主題', href: url.themes() }, { name: d.name, href: path }];
+const jsonLd = graph(site, [
+  ...webPageNode(site, { path, title, description, crumbs, type: 'CollectionPage' }),
+  itemListNode(site, path, cards.map((c) => ({ name: c.data.name, href: url.card(c.id) })), d.name),
+  faqNode(site, path, d.faq),
+]);
+---
+
+<BaseLayout {title} {description} {path} {crumbs} {jsonLd} noindex={!indexable} width="wide">
+  <header class="page-head">
+    <span class="eyebrow">信用卡主題</span>
+    <h1>{d.name}</h1>
+    <p class="lead">{d.description}</p>
+    <ul class="stats"><li><strong>{cards.length}</strong>張卡</li></ul>
+  </header>
+
+  {d.intro && <section class="section prose" style="max-width:var(--read)"><Fragment set:html={d.intro} /></section>}
+
+  {picks.length > 0 && (
+    <section class="section">
+      <SectionHead title={`${d.name}推薦`} desc="依公開評選方法挑選" moreHref="/methodology/" moreLabel="評選方法" />
+      <ol class="grid cols-3">
+        {picks.map((p, i) => (
+          <li>
+            <span class="badge accent" style="margin-bottom:8px">第 {i + 1} 名・{p.label}</span>
+            <CardTile card={p.entry} />
+            <p class="small" style="margin-top:8px">{p.reason}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )}
+
+  <section class="section">
+    <SectionHead title={`全部${d.name}`} desc="數字來自各卡資料，附官方來源與核對日期" moreHref={url.cards()} moreLabel="到篩選頁比較" />
+    {cards.length > 0 ? (
+      <table>
+        <thead><tr><th scope="col">卡片</th><th scope="col">年費</th><th scope="col">主打回饋</th><th scope="col">適合</th></tr></thead>
+        <tbody>
+          {cards.map((c) => (
+            <tr>
+              <td><a href={url.card(c.id)}>{c.data.name}</a></td>
+              <td>{feeShort(c.data)}<br /><span class="muted small">{c.data.annualFee.waiver}</span></td>
+              <td>{topRate(c.data).ratePercent}%<br /><span class="muted small">{topRate(c.data).label}</span></td>
+              <td>{c.data.bestFor[0]}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    ) : <p class="muted">這個主題還沒有卡片資料。</p>}
+  </section>
+
+  {d.faq.length > 0 && <section class="section" style="max-width:var(--read)"><Faq items={d.faq} title={`${d.name}常見問題`} /></section>}
+
+  <section class="section">
+    <SectionHead title="其他信用卡主題" />
+    <ul class="chips">{others.map((t) => <li><a href={url.theme(t.id)}>{t.data.name}</a></li>)}</ul>
+  </section>
+</BaseLayout>

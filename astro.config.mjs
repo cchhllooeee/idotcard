@@ -24,5 +24,19 @@ export default defineConfig({
     inlineStylesheets: 'auto',
   },
   integrations: [mdx()],
+  // 舊網址轉址（2026-12 架構重整：10 主題 → 8 回饋面向＋卡片主題頁）。
+  // 靜態輸出會產生 meta refresh 轉址頁；正式主機另外在 public/_redirects 設 301。
+  redirects: {
+    '/topics/cashback': '/best/cashback-cards/',
+    '/topics/miles-travel': '/topics/overseas/',
+    '/topics/new-customer': '/cards/welcome-offers/',
+    '/topics/no-annual-fee': '/cards/themes/no-annual-fee/',
+    '/topics/students-young': '/cards/themes/students/',
+    '/topics/premium': '/cards/themes/premium/',
+    '/topics/basics': '/articles/',
+    '/best/no-annual-fee-cards': '/cards/themes/no-annual-fee/',
+    '/tools': '/match/',
+    '/tools/rewards-calculator': '/match/',
+  },
   prefetch: { prefetchAll: false, defaultStrategy: 'hover' },
 });

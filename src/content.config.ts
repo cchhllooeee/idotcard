@@ -49,7 +49,9 @@ const topics = defineCollection({
     /** 主題頁導讀，300–600 字為佳 */
     intro: z.string().default(''),
     order: z.number().int(),
-    /** 主題頁「從這裡開始」置頂的文章（建議 3 篇） */
+    /** 面向頁「搭卡建議」：主卡與補位卡的卡型（不寫特定卡的數字，數字一律來自卡片資料） */
+    combo: z.object({ main: z.string(), backup: z.string(), tip: z.string() }).optional(),
+    /** 面向頁「從這裡開始」置頂的文章（建議 3 篇） */
     featured: z.array(reference('articles')).default([]),
     related: z.array(reference('topics')).default([]),
     faq: z.array(faqItem).default([]),
@@ -61,6 +63,20 @@ const tags = defineCollection({
   schema: z.object({
     name: z.string(),
     description: z.string().default(''),
+  }),
+});
+
+/** 信用卡主題（卡片屬性）：免年費、學生、高端、聯名、數位銀行。頁面在 /cards/themes/[id]/ */
+const themes = defineCollection({
+  loader: file('src/data/registries/themes.yaml'),
+  schema: z.object({
+    name: z.string(),
+    description: z.string().min(20),
+    intro: z.string().default(''),
+    order: z.number().int(),
+    /** 主題頁頂部的推薦（取代同一搜尋意圖的排行榜，避免互搶排名） */
+    picks: z.array(z.object({ card: reference('cards'), label: z.string(), reason: z.string().min(10) })).default([]),
+    faq: z.array(faqItem).default([]),
   }),
 });
 
@@ -147,7 +163,10 @@ const cards = defineCollection({
         }),
       )
       .default([]),
+    /** 這張卡強項所在的回饋面向（8 大面向） */
     topics: z.array(reference('topics')).default([]),
+    /** 卡片屬性主題：免年費、學生、高端、聯名、數位銀行 */
+    themes: z.array(reference('themes')).default([]),
     similar: z.array(reference('cards')).default([]),
     officialUrl: z.url(),
     /** 有合作導購連結時，連結會加 rel="sponsored" 並顯示揭露 */
@@ -180,15 +199,6 @@ const offers = defineCollection({
   }),
 });
 
-const tools = defineCollection({
-  loader: file('src/data/registries/tools.yaml'),
-  schema: z.object({
-    name: z.string(),
-    description: z.string().min(20),
-    updatedAt: z.coerce.date(),
-  }),
-});
-
 // ---------- 編輯內容 ----------
 
 const articles = defineCollection({
@@ -196,7 +206,8 @@ const articles = defineCollection({
   schema: z.object({
     ...editorial,
     type: z.enum(['guide', 'review', 'explainer']),
-    primaryTopic: reference('topics'),
+    /** 所屬回饋面向（選填）：一般消費知識不屬於任何面向，只出現在消費知識專欄 */
+    primaryTopic: reference('topics').optional(),
     tags: z.array(reference('tags')).max(5).default([]),
     cards: z.array(reference('cards')).default([]),
     banks: z.array(reference('banks')).default([]),
@@ -220,7 +231,7 @@ const best = defineCollection({
   loader: glob({ pattern: '**/*.mdx', base: './src/content/best' }),
   schema: z.object({
     ...editorial,
-    primaryTopic: reference('topics'),
+    primaryTopic: reference('topics').optional(),
     targetQuery: z.string().min(2),
     criteria: z.array(z.string()).min(1),
     picks: z
@@ -277,7 +288,7 @@ export const collections = {
   merchants,
   cards,
   offers,
-  tools,
+  themes,
   articles,
   news,
   best,

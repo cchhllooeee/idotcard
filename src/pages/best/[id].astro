@@ -18,7 +18,7 @@ const site = Astro.site!;
 const path = url.best(item.id);
 const { Content, headings } = await render(item);
 const picks = await Promise.all(d.picks.map(async (p) => ({ ...p, entry: (await getEntry('cards', p.card.id))! })));
-const topic = (await getEntry('topics', d.primaryTopic.id))!;
+const topic = d.primaryTopic ? await getEntry('topics', d.primaryTopic.id) : undefined;
 const author = (await getEntry('authors', d.author.id))!;
 const reviewer = d.reviewer ? await getEntry('authors', d.reviewer.id) : undefined;
 const crumbs = [{ name: '首頁', href: '/' }, { name: '推薦排行', href: url.bestIndex() }, { name: d.title, href: path }];
@@ -35,7 +35,7 @@ const jsonLd = graph(site, [
 ]);
 ---
 
-<ArticleLayout {path} {crumbs} {jsonLd} {headings} data={d} cards={picks.map((p) => p.entry)} eyebrow={{ name: `${topic.data.name}・推薦排行`, href: url.topic(topic.id) }} sponsored={picks.some((p) => p.entry.data.sponsored)}>
+<ArticleLayout {path} {crumbs} {jsonLd} {headings} data={d} cards={picks.map((p) => p.entry)} eyebrow={{ name: topic ? `${topic.data.name}島・排行榜` : '排行榜', href: topic ? url.topic(topic.id) : url.bestIndex() }} sponsored={picks.some((p) => p.entry.data.sponsored)}>
   <h2>推薦名單一覽</h2>
   <table>
     <thead><tr><th scope="col">排名</th><th scope="col">卡片</th><th scope="col">推薦原因</th></tr></thead>
@@ -51,5 +51,5 @@ const jsonLd = graph(site, [
     </section>
   ))}
   <Content components={mdxComponents} />
-  <Fragment slot="after"><p class="small">主題：<a href={url.topic(topic.id)}>{topic.data.name}</a></p></Fragment>
+  {topic && <Fragment slot="after"><p class="small">回饋面向：<a href={url.topic(topic.id)}>{topic.data.name}島</a></p></Fragment>}
 </ArticleLayout>

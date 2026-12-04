@@ -1,0 +1,156 @@
+---
+/**
+ * 我的搭卡地圖：/match/（功能頁）
+ * 輸入 8 大回饋面向的月消費 → 依花費占比建議主卡卡型＋補位卡卡型，並列出本站在該面向表現好的卡
+ * 不估算回饋金額：各卡條件（上限、登錄、排除項目）不同，實際數字看卡片頁
+ */
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import TopicIcon from '@/components/magazine/TopicIcon.astro';
+import { topRate } from '@/lib/content';
+import { topicTheme } from '@/lib/magazine';
+import { graph, webAppNode, webPageNode } from '@/lib/seo';
+import { url } from '@/lib/urls';
+
+const [topics, cards] = await Promise.all([getCollection('topics'), getCollection('cards', (c) => c.data.status === 'active')]);
+const facets = topics.sort((a, b) => a.data.order - b.data.order);
+const DEFAULTS: Record<string, number> = {
+  'online-shopping': 6000, overseas: 3000, 'dining-delivery': 4000, 'department-store': 1500,
+  'mobile-pay': 2000, supermarket: 5000, 'transport-fuel': 2500, 'bills-subscriptions': 1500,
+};
+const data = {
+  facets: facets.map((t) => ({ id: t.id, name: t.data.name, href: url.topic(t.id), color: topicTheme(t.id)[0], combo: t.data.combo ?? null })),
+  cards: cards.map((c) => ({ id: c.id, name: c.data.name, href: url.card(c.id), topics: c.data.topics.map((t) => t.id), rate: topRate(c.data).ratePercent, label: topRate(c.data).label })),
+  cardsUrl: url.cards(),
+};
+const site = Astro.site!;
+const path = url.match();
+const title = '我的搭卡地圖：填消費習慣，搭出主卡＋補位卡';
+const description = '輸入網購、海外、餐飲外送、超市等 8 大回饋面向的每月花費，依你的消費占比建議一張主卡、一張補位卡的卡型，並列出適合的信用卡。';
+const crumbs = [{ name: '首頁', href: '/' }, { name: '我的搭卡地圖', href: path }];
+const jsonLd = graph(site, [...webPageNode(site, { path, title, description, crumbs }), webAppNode(site, path, '我的搭卡地圖', description)]);
+---
+
+<BaseLayout {title} {description} {path} {crumbs} {jsonLd} width="wide" searchable>
+  <header class="page-head">
+    <span class="eyebrow">功能</span>
+    <h1>我的搭卡地圖</h1>
+    <p class="lead">填你每個月在各面向大概花多少，愛搭卡依花費占比幫你搭出<strong>一張主卡、一張補位卡</strong>。預設是範例數字，改成你自己的就好。</p>
+  </header>
+
+  <div class="match">
+    <form class="match-form" data-match-form aria-label="每月消費">
+      {facets.map((t) => (
+        <label class="mf-row" style={`--c:${topicTheme(t.id)[0]}`}>
+          <span class="mf-ico"><TopicIcon id={t.id} size={20} /></span>
+          <span class="mf-name">{t.data.name}</span>
+          <span class="mf-input"><input type="number" name={t.id} min="0" step="500" inputmode="numeric" value={DEFAULTS[t.id] ?? 0} aria-label={`${t.data.name}每月花費（元）`} /><small>元／月</small></span>
+          <span class="mf-bar" aria-hidden="true"><i data-bar={t.id}></i></span>
+        </label>
+      ))}
+      <p class="muted small" data-total></p>
+      <p class="mf-error" data-error hidden>至少要有一個面向的花費大於 0。</p>
+    </form>
+
+    <section class="match-result" aria-live="polite" aria-labelledby="mr-title">
+      <h2 id="mr-title">你的搭卡組合</h2>
+      <div class="combo mr-combo">
+        <div class="combo-card"><span class="k">Main card</span><strong>主卡</strong><p data-main>—</p><p class="small muted" data-main-why></p></div>
+        <span class="combo-op" aria-hidden="true">＋</span>
+        <div class="combo-card"><span class="k">Backup card</span><strong>補位卡</strong><p data-backup>—</p><p class="small muted" data-backup-why></p></div>
+      </div>
+      <div class="mr-detail" data-detail></div>
+      <p class="muted small">搭卡地圖只依花費占比建議卡型，不估算回饋金額。各卡的回饋上限、登錄條件與排除項目不同，請以卡片頁的資料與銀行公告為準。</p>
+    </section>
+  </div>
+
+  <section class="section" style="max-width:var(--read)">
+    <h2>搭卡地圖怎麼建議？</h2>
+    <ol>
+      <li><strong>主卡</strong>：負責大部分消費，選一般消費回饋高、上限寬的卡。海外是你花最多的面向時，主卡改成海外一般消費無上限型。</li>
+      <li><strong>補位卡</strong>：專攻你花最多的面向（排除主卡已經涵蓋的），用該面向的指定加碼卡，刷到上限就換回主卡。</li>
+      <li><strong>第二補位</strong>：第二大的面向占總花費 20% 以上時，另外提示該面向適合的卡型，要不要辦第三張由你決定。</li>
+    </ol>
+    <noscript><p>這個功能需要啟用 JavaScript。你也可以直接到各 <a href={url.topics()}>回饋面向島</a> 看搭卡建議。</p></noscript>
+  </section>
+
+  <script type="application/json" id="match-data" set:html={JSON.stringify(data)} />
+</BaseLayout>
+
+<script>
+  type Facet = { id: string; name: string; href: string; color: string; combo: { main: string; backup: string; tip: string } | null };
+  type Card = { id: string; name: string; href: string; topics: string[]; rate: number; label: string };
+  const D = JSON.parse(document.getElementById('match-data')!.textContent!) as { facets: Facet[]; cards: Card[]; cardsUrl: string };
+  const form = document.querySelector<HTMLFormElement>('[data-match-form]')!;
+  const $ = (s: string) => document.querySelector<HTMLElement>(s)!;
+  const KEY = 'idotcard-match';
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  try { const saved = JSON.parse(localStorage.getItem(KEY) || 'null'); if (saved) for (const [k, v] of Object.entries(saved)) { const el = form.elements.namedItem(k) as HTMLInputElement | null; if (el) el.value = String(v); } } catch (e) {}
+
+  const cardsFor = (id: string) => D.cards.filter((c) => c.topics.includes(id)).sort((a, b) => b.rate - a.rate).slice(0, 3);
+  const cardList = (id: string) => {
+    const list = cardsFor(id);
+    return list.length ? `<ul class="mr-cards">${list.map((c) => `<li><a href="${c.href}">${esc(c.name)}</a><span>${esc(c.label)} ${c.rate}%</span></li>`).join('')}</ul>` : `<p class="small muted">本站還沒有這個面向的推薦卡，先看 <a href="${D.cardsUrl}">篩選頁</a>。</p>`;
+  };
+
+  function update() {
+    const spend = D.facets.map((f) => ({ f, v: Math.max(0, Number((form.elements.namedItem(f.id) as HTMLInputElement).value) || 0) }));
+    const total = spend.reduce((s, x) => s + x.v, 0);
+    const err = $('[data-error]');
+    err.hidden = total > 0;
+    spend.forEach(({ f, v }) => { const bar = document.querySelector<HTMLElement>(`[data-bar="${f.id}"]`); if (bar) bar.style.width = total ? `${(v / total) * 100}%` : '0'; });
+    $('[data-total]').textContent = total ? `每月合計 ${total.toLocaleString('zh-TW')} 元` : '';
+    try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(spend.map(({ f, v }) => [f.id, v])))); } catch (e) {}
+    if (!total) return;
+
+    const ranked = [...spend].sort((a, b) => b.v - a.v);
+    const share = (v: number) => Math.round((v / total) * 100);
+    const overseasTop = ranked[0].f.id === 'overseas';
+    const mainType = overseasTop ? '海外一般消費無上限型' : '國內一般消費無上限型';
+    const backupPick = ranked.find((x) => x.v > 0 && !(overseasTop && x.f.id === 'overseas')) ?? ranked[0];
+    const second = ranked.find((x) => x !== backupPick && x.v > 0 && !(overseasTop && x.f.id === 'overseas') && share(x.v) >= 20);
+
+    $('[data-main]').textContent = mainType;
+    $('[data-main-why]').textContent = overseasTop ? `海外占你總花費 ${share(ranked[0].v)}%，主卡選海外無上限型。` : '負責大部分消費，什麼都刷它。';
+    $('[data-backup]').textContent = backupPick.f.combo?.backup ?? `${backupPick.f.name}加碼型`;
+    $('[data-backup-why]').textContent = `${backupPick.f.name}占你總花費 ${share(backupPick.v)}%，是最值得補位的面向。`;
+
+    const block = (x: { f: Facet; v: number }, heading: string) => `
+      <div class="mr-block">
+        <h3>${heading}：<a href="${x.f.href}">${esc(x.f.name)}島</a> <span class="muted small">${share(x.v)}%・${x.v.toLocaleString('zh-TW')} 元／月</span></h3>
+        ${x.f.combo ? `<p class="small">建議卡型：${esc(x.f.combo.backup)}</p><p class="small muted">眉角：${esc(x.f.combo.tip)}</p>` : ''}
+        ${cardList(x.f.id)}
+      </div>`;
+    let html = block(backupPick, '補位卡專攻');
+    if (overseasTop) html = block(ranked[0], '主卡涵蓋') + html;
+    if (second) html += block(second, '第二補位（可選）');
+    $('[data-detail]').innerHTML = html;
+  }
+  form.addEventListener('input', update);
+  update();
+</script>
+
+<style>
+  .match { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 28px; margin-top: 24px; align-items: start; }
+  .match-form { display: flex; flex-direction: column; gap: 8px; }
+  .mf-row { display: grid; grid-template-columns: 34px 92px 150px 1fr; gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+  .mf-ico { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: color-mix(in srgb, var(--c) 14%, transparent); color: var(--c); }
+  .mf-name { font-weight: 800; }
+  .mf-input { display: flex; align-items: center; gap: 6px; }
+  .mf-input input { width: 100px; font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); text-align: right; }
+  .mf-input small { color: var(--muted); white-space: nowrap; }
+  .mf-bar { height: 10px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+  .mf-bar i { display: block; height: 100%; width: 0; background: var(--c); border-radius: 999px; transition: width 0.3s ease; }
+  .mf-error { color: var(--warn); font-size: 0.875rem; margin: 0; }
+  .match-result { position: sticky; top: 84px; background: var(--surface); border: 1.5px solid var(--line); border-radius: 18px; padding: 20px; }
+  .match-result h2 { margin: 0 0 12px; }
+  .mr-combo { grid-template-columns: 1fr auto 1fr; padding: 14px; }
+  .mr-block { border-top: 1px dashed var(--line); padding-top: 12px; margin-top: 12px; }
+  .mr-block h3 { margin: 0 0 6px; font-size: 1rem; }
+  .mr-block p { margin: 0 0 4px; }
+  .mr-cards { list-style: none; padding: 0; margin: 8px 0 0; }
+  .mr-cards li { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 0.9rem; }
+  .mr-cards span { color: var(--accent); font-weight: 700; white-space: nowrap; }
+  @media (max-width: 900px) { .match { grid-template-columns: 1fr; } .match-result { position: static; } }
+  @media (max-width: 520px) { .mf-row { grid-template-columns: 30px 1fr auto; } .mf-bar { grid-column: 1 / -1; } .mr-combo { grid-template-columns: 1fr; } }
+</style>

@@ -25,7 +25,9 @@ interface Props { article: CollectionEntry<'articles'>; all: CollectionEntry<'ar
 const { article, all, crumbs, jsonLd, path } = Astro.props;
 const d = article.data;
 const { Content, headings } = await render(article);
-const topic = (await getEntry('topics', d.primaryTopic.id))!;
+const topicEntry = d.primaryTopic ? await getEntry('topics', d.primaryTopic.id) : undefined;
+// 沒有面向的一般文章歸在消費知識專欄
+const topic = topicEntry ? { id: topicEntry.id, name: `${topicEntry.data.name}島`, href: url.topic(topicEntry.id) } : { id: 'column', name: '消費知識專欄', href: url.articles() };
 const cards = (await getEntries(d.cards)).filter(Boolean);
 const author = (await getEntry('authors', d.author.id))!;
 const reviewer = d.reviewer ? await getEntry('authors', d.reviewer.id) : undefined;
@@ -44,11 +46,11 @@ const relatedCards = await Promise.all(related.map(toPostCard));
 ---
 
 <BaseLayout title={d.title} description={d.description} {path} {crumbs} {jsonLd} noindex={d.noindex}
-  ogType="article" publishedAt={d.publishedAt} updatedAt={d.updatedAt} searchable width="wide" currentTopic={topic.id}>
+  ogType="article" publishedAt={d.publishedAt} updatedAt={d.updatedAt} searchable width="wide" currentTopic={topicEntry?.id}>
   <div class="mz-article">
     <header class="mz-article-head">
       <div class="mz-labels" style="margin-bottom:8px">
-        <a class="mz-label" href={url.topic(topic.id)}>{topic.data.name}</a>
+        <a class="mz-label" href={topic.href}>{topic.name}</a>
         <span class="mz-label ghost">{ARTICLE_TYPE_LABEL[d.type]}</span>
       </div>
       <h1>{d.title}</h1>
@@ -61,7 +63,7 @@ const relatedCards = await Promise.all(related.map(toPostCard));
       <p class="mz-lead"><strong>重點摘要：</strong>{d.summary}</p>
     </header>
 
-    <Cover topicId={topic.id} topicName={topic.data.name} cards={cards} size="lg" />
+    <Cover topicId={topic.id} topicName={topic.name} cards={cards} size="lg" />
 
     <div class="mz-body">
       <Disclosure sponsored={cards.some((c) => c.data.sponsored)} />
@@ -87,7 +89,7 @@ const relatedCards = await Promise.all(related.map(toPostCard));
     </div>
 
     <section class="mz-section">
-      <div class="mz-section-head"><h2>相關情報一把抓</h2><a class="mz-more" href={url.topic(topic.id)}>更多{topic.data.name}</a></div>
+      <div class="mz-section-head"><h2>相關情報一把抓</h2><a class="mz-more" href={topic.href}>更多{topic.name}</a></div>
       <ul class="mz-grid c4">{relatedCards.map((p) => <li><PostCard post={p} /></li>)}</ul>
     </section>
 
@@ -105,7 +107,7 @@ const relatedCards = await Promise.all(related.map(toPostCard));
       <ol>{toc.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ol>
     </nav>
   )}
-  <a class="mz-fab" href={url.tool('rewards-calculator')} data-pagefind-ignore>回饋試算</a>
+  <a class="mz-fab" href={url.match()} data-pagefind-ignore>我的搭卡地圖</a>
 </BaseLayout>
 
 <script>

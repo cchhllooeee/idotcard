@@ -9,7 +9,7 @@
  * 6. 即將截止優惠 + 權益快訊
  * 7. 最新文章
  * 8. 嘴巴很迷因，數字很認真（E-E-A-T）
- * 試算器不放在首頁，由 CTA 導到 /tools/rewards-calculator/
+ * 搭卡試算不放在首頁，由 CTA 導到功能頁 /match/（我的搭卡地圖）
  */
 import MagHomePage from '@/variants/magazine/HomePage.astro';
 import { isMagazine } from '@/lib/variant';
@@ -56,7 +56,7 @@ const latestArticles = articles.sort(byUpdatedDesc).slice(0, 6);
     <p class="home-tagline">{SITE.tagline}</p>
     <p class="home-lead">選一座島，看那個消費場景該怎麼搭卡；每張卡的回饋都對照銀行官網，附資料核對日期。</p>
     <div class="home-actions">
-      <a class="btn" href={url.tool('rewards-calculator')}>試算我的回饋 →</a>
+      <a class="btn" href={url.match()}>打開我的搭卡地圖 →</a>
       <a class="btn ghost" href={url.cards()}>看全部信用卡</a>
       <form class="search-box home-search" action="/search/" method="get" role="search">
         <label class="sr-only" for="q">搜尋信用卡、銀行或問題</label>
@@ -114,7 +114,7 @@ const latestArticles = articles.sort(byUpdatedDesc).slice(0, 6);
     <ul class="grid cols-3">
       {latestArticles.map((a) => (
         <li><ArticleCard href={url.article(a.id)} title={a.data.title} summary={a.data.summary}
-          eyebrow={topicName(a.data.primaryTopic.id)} eyebrowHref={url.topic(a.data.primaryTopic.id)}
+          eyebrow={a.data.primaryTopic ? `${topicName(a.data.primaryTopic.id)}島` : '消費知識專欄'} eyebrowHref={a.data.primaryTopic ? url.topic(a.data.primaryTopic.id) : url.articles()}
           label={ARTICLE_TYPE_LABEL[a.data.type]} date={a.data.updatedAt} minutes={readingMinutes(a.body)} /></li>
       ))}
     </ul>

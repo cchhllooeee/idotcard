@@ -28,6 +28,7 @@ rewards:
     validFrom: 2026-09-01
     validThrough: 2026-12-31
 topics: [overseas]
+themes: [co-brand]
 similar: [esun-kumamon, taishin-richart]
 officialUrl: https://www.ctbcbank.com/twrbo/zh_tw/cc_index/cc_product/cc_introduction_index/C_uniopen.html
 art: { from: '#e05a1c', to: '#4a1606' }

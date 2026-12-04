@@ -44,7 +44,7 @@ const topicName = (id: string) => topics.find((t) => t.id === id)?.data.name ?? 
 
 // 統計：主題分布、常出現的卡片、共同出現的標籤
 const count = <T,>(xs: T[]) => [...xs.reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map<T, number>())].sort((a, b) => b[1] - a[1]);
-const topicDist = count(all.map((a) => a.data.primaryTopic.id));
+const topicDist = count(all.flatMap((a) => (a.data.primaryTopic ? [a.data.primaryTopic.id] : [])));
 const cardIds = count(all.flatMap((a) => a.data.cards.map((c) => c.id))).slice(0, 4).map(([id]) => ({ collection: 'cards' as const, id }));
 const cards = (await getEntries(cardIds)).filter(Boolean);
 const coTags = count(all.flatMap((a) => a.data.tags.map((t) => t.id)).filter((id) => id !== tag.id)).slice(0, 6);
@@ -60,7 +60,7 @@ const jsonLd = graph(site, [
 ---
 
 {isMagazine ? (
-  <MagListingPage kind="tag" name={tag.data.name} description={description} themeTopic={topicDist[0]?.[0] ?? 'basics'} items={items} totalCount={all.length}
+  <MagListingPage kind="tag" name={tag.data.name} description={description} themeTopic={topicDist[0]?.[0] ?? 'column'} items={items} totalCount={all.length}
     {current} {total} pageHref={(p) => url.tag(tag.id, p)} {title} {path} {crumbs} {jsonLd} noindex={!indexable}>
     {first && topicDist.length > 0 && (
       <section class="mz-section">
@@ -87,7 +87,7 @@ const jsonLd = graph(site, [
     <span class="eyebrow">標籤</span>
     <h1>{tag.data.name}{pageSuffix}</h1>
     {tag.data.description && <p class="lead">{tag.data.description}</p>}
-    <ul class="stats"><li><strong>{all.length}</strong>篇文章</li><li><strong>{topicDist.length}</strong>個主題</li></ul>
+    <ul class="stats"><li><strong>{all.length}</strong>篇文章</li><li><strong>{topicDist.length}</strong>個回饋面向</li></ul>
   </header>
 
   {first && topicDist.length > 0 && (
@@ -103,7 +103,7 @@ const jsonLd = graph(site, [
     <SectionHead title={`${tag.data.name}相關文章`} desc={total > 1 ? `第 ${current} / ${total} 頁` : undefined} />
     <ArticleRows items={items.map((a) => ({
       href: url.article(a.id), title: a.data.title, summary: a.data.summary, label: ARTICLE_TYPE_LABEL[a.data.type],
-      topic: { name: topicName(a.data.primaryTopic.id), href: url.topic(a.data.primaryTopic.id) }, date: a.data.updatedAt, minutes: readingMinutes(a.body),
+      topic: a.data.primaryTopic ? { name: `${topicName(a.data.primaryTopic.id)}島`, href: url.topic(a.data.primaryTopic.id) } : { name: '消費知識專欄', href: url.articles() }, date: a.data.updatedAt, minutes: readingMinutes(a.body),
     }))} />
     <Pagination {current} {total} href={(p) => url.tag(tag.id, p)} />
   </section>

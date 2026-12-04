@@ -1,9 +1,10 @@
 ---
-/** 全部文章：/articles/ 與 /articles/page/2/ */
+/** 消費知識專欄：/articles/ 與 /articles/page/2/（全部文章；有面向的文章標出所屬面向島） */
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import LinkList from '@/components/layout/LinkList.astro';
+import ArticleRows from '@/components/ui/ArticleRows.astro';
+import { getCollection } from 'astro:content';
 import Pagination from '@/components/layout/Pagination.astro';
-import { byUpdatedDesc, paginate, published } from '@/lib/content';
+import { ARTICLE_TYPE_LABEL, byUpdatedDesc, paginate, published, readingMinutes } from '@/lib/content';
 import { graph, webPageNode } from '@/lib/seo';
 import { url } from '@/lib/urls';
 
@@ -15,14 +16,27 @@ export async function getStaticPaths() {
 const { items, current, total } = Astro.props;
 const site = Astro.site!;
 const path = url.articles(current);
-const title = `全部信用卡文章${current > 1 ? `（第 ${current} 頁）` : ''}`;
-const description = '愛搭卡全部信用卡文章，依更新時間排序，涵蓋回饋比較、用卡教學與卡片評測。';
-const crumbs = [{ name: '首頁', href: '/' }, { name: '文章', href: url.articles() }];
+const title = `消費知識專欄${current > 1 ? `（第 ${current} 頁）` : ''}`;
+const description = '愛搭卡的消費知識專欄：回饋上限、循環利息、第一張卡怎麼選等用卡觀念，以及各回饋面向的攻略與卡片評測。';
+const crumbs = [{ name: '首頁', href: '/' }, { name: '消費知識專欄', href: url.articles() }];
+const topics = await getCollection('topics');
+const topicOf = (id?: string) => topics.find((t) => t.id === id);
 const jsonLd = graph(site, webPageNode(site, { path, title, description, crumbs, type: 'CollectionPage' }));
 ---
 
 <BaseLayout {title} {description} {path} {crumbs} {jsonLd}>
+  <span class="eyebrow">消費知識專欄</span>
   <h1>{title}</h1>
-  <LinkList items={items.map((a) => ({ href: url.article(a.id), title: a.data.title, note: a.data.summary, date: a.data.updatedAt }))} />
+  <p class="muted">{description}</p>
+  <ul class="chips" style="margin:12px 0 20px">
+    <li><a href={url.glossary()}>詞彙表</a></li>
+    <li><a href={url.newsIndex()}>權益快訊</a></li>
+    <li><a href={url.compareIndex()}>信用卡比較</a></li>
+  </ul>
+  <ArticleRows items={items.map((a) => {
+    const t = topicOf(a.data.primaryTopic?.id);
+    return { href: url.article(a.id), title: a.data.title, summary: a.data.summary, label: ARTICLE_TYPE_LABEL[a.data.type],
+      topic: t ? { name: `${t.data.name}島`, href: url.topic(t.id) } : undefined, date: a.data.updatedAt, minutes: readingMinutes(a.body) };
+  })} />
   <Pagination {current} {total} href={url.articles} />
 </BaseLayout>

@@ -40,6 +40,8 @@ for (const file of await walk(dir)) {
   if (file.endsWith('.html')) {
     const attr = new RegExp(`(\\s(?:href|src|action|poster)=["'])\\/(?!\\/${root ? '|' + escapeRe(root) : ''})`, 'g');
     s = s.replace(attr, `$1${base}`);
+    // 轉址頁：<meta http-equiv="refresh" content="0;url=/x/">
+    s = s.replace(/(content="\d+;\s*url=)\/(?!\/)/gi, `$1${base}`);
   }
   if (s !== before) { await writeFile(file, s); count++; }
 }
