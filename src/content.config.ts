@@ -54,6 +54,8 @@ const topics = defineCollection({
     /** 面向頁「從這裡開始」置頂的文章（建議 3 篇） */
     featured: z.array(reference('articles')).default([]),
     related: z.array(reference('topics')).default([]),
+    /** 首頁滑過這座島時冒出的小島（細分場景，最多 4 個）。有對應文章就填 article，否則連到面向頁 */
+    islets: z.array(z.object({ name: z.string().max(10), article: reference('articles').optional() })).max(4).default([]),
     faq: z.array(faqItem).default([]),
   }),
 });

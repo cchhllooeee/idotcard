@@ -3,6 +3,7 @@
  * 首頁 3D 回饋島（沿用實驗室「回饋島」原型的 three.js 場景、材質與島形）
  * - 中央「熱門信用卡本島」：立著熱門卡的 3D 卡片（顏色取自卡片資料），標籤連到信用卡總覽，卡名連到卡片頁
  * - 四周 10 座主題島：各有對應主題的小物件，標籤與島本身都連到 /topics/[id]/
+ * - 寬版滑過（觸控：點一下）主題島會冒出 3 座小島（細分場景，資料在 topics.yaml 的 islets），小島本身與標籤都可點
  * - 標籤是真的 <a> 連結（搜尋引擎可讀）；沒有 JS 或 WebGL 時退回成一般連結格狀列表
  */
 import { getCollection, getEntries } from 'astro:content';
@@ -20,7 +21,8 @@ const BUILD: Record<string, string> = {
   'online-shopping': 'boxes', overseas: 'plane', 'dining-delivery': 'bowl', 'department-store': 'bags',
   'mobile-pay': 'phone', supermarket: 'cart', 'transport-fuel': 'fuel', 'bills-subscriptions': 'screen',
 };
-const isles = sorted.map((t) => ({ id: t.id, build: BUILD[t.id] ?? 'coins' }));
+const subs = (t: (typeof sorted)[number]) => t.data.islets.map((s, i) => ({ key: `${t.id}:${i}`, name: s.name, href: s.article ? url.article(s.article.id) : url.topic(t.id) }));
+const isles = sorted.map((t) => ({ id: t.id, build: BUILD[t.id] ?? 'coins', subs: subs(t).map((s) => s.key) }));
 const cards = popular.map((c) => ({ color: c.data.art?.from ?? '#e0501b' }));
 ---
 
@@ -40,8 +42,11 @@ const cards = popular.map((c) => ({ color: c.data.art?.from ?? '#e0501b' }));
           <span class="n">{count(t.id) > 0 ? `${count(t.id)} 篇攻略` : '主題攻略'}</span>
         </a>
       ))}
+      {sorted.flatMap((t) => subs(t).map((s) => (
+        <a class="sub3d" data-key={s.key} data-parent={t.id} href={s.href} tabindex="-1">{s.name}</a>
+      )))}
     </div>
-    <p class="hint" aria-hidden="true">點島嶼進入主題・左右拖曳轉動視角</p>
+    <p class="hint" aria-hidden="true">滑過島嶼看更多小島・點島嶼進入主題・左右拖曳轉動視角</p>
   </div>
 </section>
 
@@ -74,6 +79,11 @@ const cards = popular.map((c) => ({ color: c.data.art?.from ?? '#e0501b' }));
   .isle3d .cardchips a b { color: var(--accent); font-weight: 800; }
   .isle3d .cardchips a:hover { border-color: var(--accent); }
   .isle3d .stage.gl .cardchips { max-width: 420px; }
+  .isle3d .sub3d { display: none; }
+  .isle3d .stage.gl .sub3d { display: block; position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; will-change: transform, opacity; background: var(--pill-bg); border: 1.5px solid var(--pill-ink); border-radius: 999px; padding: 2px 10px; font-size: 12.5px; font-weight: 800; color: var(--pill-ink); text-decoration: none; white-space: nowrap; box-shadow: 0 2px 0 var(--pill-ink); transition: background 0.2s, color 0.2s; }
+  .isle3d .stage.gl .sub3d.on { pointer-events: auto; }
+  .isle3d .stage.gl .sub3d:hover, .isle3d .stage.gl .sub3d.hot { background: var(--pill-ink); color: var(--pill-bg); }
+  .isle3d .sub3d:focus-visible { outline: 3px solid var(--sky3d); outline-offset: 2px; }
   .isle3d .hint { display: none; }
   .isle3d .stage.gl .hint { display: block; position: absolute; left: 16px; bottom: 10px; margin: 0; font-size: 12px; color: var(--muted); z-index: 2; pointer-events: none; }
   @media (max-width: 640px) {
@@ -85,6 +95,7 @@ const cards = popular.map((c) => ({ color: c.data.art?.from ?? '#e0501b' }));
     .isle3d .mainpill { font-size: 17px; padding: 5px 16px 6px; letter-spacing: 0.1em; }
     .isle3d .stage.gl .cardchips { max-width: 290px; }
     .isle3d .cardchips a { font-size: 11.5px; padding: 1px 8px; }
+    .isle3d .stage.gl .sub3d { font-size: 11.5px; padding: 1px 8px; }
   }
 </style>
 
@@ -341,6 +352,19 @@ window.addEventListener('DOMContentLoaded', () => {
     I.g.traverse((o) => { o.userData.key = it.id; });
     islands[it.id] = Object.assign(I, { key: it.id, lift: 0, phase: i * 0.7, col: LAND.clone(), rx: 1.85, rz: 1.3 });
   });
+  // 小島：每座主題島周圍 3 座，平時縮到看不見，主題島被滑過時才冒出來
+  const SAT = [];
+  ISLES.forEach((it, i) => {
+    (it.subs || []).forEach((key, j) => {
+      const S = island(world, 0.78, 0.58, i * 2.3 + j * 1.7 + 0.9);
+      if (j === 1) { tree(S.g, -0.12, TOP, -0.05, 0.62); tree(S.g, 0.22, TOP, 0.12, 0.48); }
+      else { tree(S.g, -0.2, TOP, -0.06, 0.6); coinStack(S.g, 0.22, TOP, 0.1, j === 0 ? 3 : 2); }
+      S.g.traverse((o) => { o.userData.key = key; });
+      S.g.visible = false; S.g.scale.setScalar(0.001);
+      const sat = Object.assign(S, { key, parent: it.id, idx: j, lift: 0, phase: 0, col: LAND.clone(), grow: 0, s: 1, base: [0, 0] });
+      islands[key] = sat; SAT.push(sat);
+    });
+  });
   const floor = new T.Mesh(new T.PlaneGeometry(200, 200), M.floor); floor.rotation.x = -Math.PI / 2; floor.position.y = -0.08; floor.receiveShadow = true; scene.add(floor);
 
   // 版面：桌機小島環繞本島；手機改成上下較長的環形
@@ -361,6 +385,34 @@ window.addEventListener('DOMContentLoaded', () => {
     return out;
   }
   let mode = '', w = 1, h = 1, rot = 0, L = {};
+  let open = null, closeT = 0;
+  const parentOf = (k) => (k && islands[k] && islands[k].parent) || null;
+  const setOpen = (p) => { if (p === open) return; if (open && LBL[open]) LBL[open].classList.remove('open'); open = p; if (p && LBL[p]) LBL[p].classList.add('open'); needs = true; };
+  // 小島位置：從主題島往外側展開成扇形；扇形方向在畫面內、不壓到其他島的位置中挑（地圖不為了小島縮小）
+  function placeSats() {
+    if (!SAT.length) return;
+    camera.position.copy(desT).addScaledVector(dirOf(), desD); camera.lookAt(desT); camera.updateMatrixWorld();
+    const [mx, mz] = MAINPOS[mode], ms = islands.main.s, q = new T.Vector3();
+    const obst = [{ k: 'main', x: mx, z: mz, a: 4.0 * ms, b: 2.6 * ms }].concat(KEYS.map((k) => ({ k, x: L[k][0], z: L[k][1], a: 2.0 * islands[k].s, b: 1.45 * islands[k].s })));
+    const spread = mode === 'tall' ? 0.9 : 0.8;
+    KEYS.forEach((k) => {
+      const subsK = SAT.filter((S) => S.parent === k); if (!subsK.length) return;
+      const [px, pz] = L[k], ps = islands[k].s, R = (mode === 'tall' ? 2.6 : 3.1) * ps;
+      const a0 = mode === 'tall' ? (px < 0 ? 0 : Math.PI) : Math.atan2(pz / 5.3, px / 7.9);
+      let best = null, bestScore = Infinity;
+      for (let step = -12; step <= 12; step++) {
+        const base = a0 + step * 0.26; let score = Math.abs(step) * 0.05; const pos = [];
+        subsK.forEach((S) => {
+          const a = base + (S.idx - (subsK.length - 1) / 2) * spread, x = px + Math.cos(a) * R, z = pz + Math.sin(a) * R, rs = 0.86 * S.s * ps;
+          pos.push([x, z]);
+          [[x - rs, z], [x + rs, z], [x, z - rs], [x, z + rs * 1.8]].forEach(([qx, qz]) => { q.set(qx, TOP, qz).project(camera); score += Math.max(0, Math.abs(q.x) - 0.95) * 40 + Math.max(0, Math.abs(q.y) - 0.92) * 40; });
+          obst.forEach((o) => { if (o.k === k) return; const d = ((x - o.x) / (o.a + rs)) ** 2 + ((z - o.z) / (o.b + rs)) ** 2; if (d < 1) score += (1 - d) * 20; });
+        });
+        if (!best || score < bestScore) { bestScore = score; best = pos; }
+      }
+      subsK.forEach((S, i) => { S.base = best[i]; });
+    });
+  }
   const camT = new T.Vector3(), desT = new T.Vector3(); let camD = 40, desD = 40, camInit = false;
   const dirOf = () => new T.Vector3(mode === 'tall' ? 0.08 : 0.3, mode === 'tall' ? 1.7 : 1.05, 1.0).normalize();
   const MAINPOS = { wide: [0, 0], tall: [0, -8.6] };
@@ -384,16 +436,18 @@ window.addEventListener('DOMContentLoaded', () => {
     KEYS.forEach((k) => { const [x, z] = L[k], sc = islands[k].s; boxPts(x, z, 2.1 * sc, 1.6 * sc, pts); anc.push(new T.Vector3(x, TOP, z + 1.0 * sc)); zMin = Math.min(zMin, z - 1.6 * sc); zMax = Math.max(zMax, z + 1.6 * sc); });
     desT.set(0, 0.4, mode === 'tall' ? (zMin + zMax) / 2 + 0.6 : 0.5);
     desD = fit(desT, pts, anc, (w < 640 ? 46 : 58));
+    placeSats();
     if (!camInit) { camT.copy(desT); camD = desD; camInit = true; }
     needs = true;
   }
   function layout() {
     const m = w < 640 ? 'tall' : 'wide';
     if (m !== mode) {
-      mode = m; L = spots(m);
+      mode = m; L = spots(m); if (m === 'tall' && open) setOpen(null);
       islands.main.s = m === 'tall' ? 0.95 : 1; islands.main.g.scale.setScalar(islands.main.s);
       islands.main.g.position.set(MAINPOS[m][0], 0, MAINPOS[m][1]);
       KEYS.forEach((k, i) => { const I = islands[k]; I.g.position.set(L[k][0], 0, L[k][1]); I.g.rotation.y = ROT[i % ROT.length] * (m === 'tall' ? 0.5 : 1); I.s = SCL[i % SCL.length] * (m === 'tall' ? 0.86 : 1); I.g.scale.setScalar(I.s); });
+      SAT.forEach((S) => { S.s = m === 'tall' ? 0.78 : 1; S.g.rotation.y = S.idx * 0.9; });
     }
     aim();
   }
@@ -407,16 +461,25 @@ window.addEventListener('DOMContentLoaded', () => {
   const ray = new T.Raycaster(), ptr = new T.Vector2(); let hover = null, down = null;
   const meshes = []; world.traverse((o) => { if (o.isMesh && o.material !== M.foam) meshes.push(o); });
   const hrefOf = (k) => { const el = LBL[k]; if (!el) return null; return el.tagName === 'A' ? el.href : el.querySelector('.mainpill')?.href; };
+  document.addEventListener('pointerdown', (e) => { if (open && !stage.contains(e.target)) { setOpen(null); } });
   function pick(e) {
     const r = renderer.domElement.getBoundingClientRect();
     ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ptr, camera);
-    const hit = ray.intersectObjects(meshes, false)[0];
+    // 收起來的小島不算
+    const hit = ray.intersectObjects(meshes, false).find((x) => { const p = parentOf(x.object.userData.key); return !p || (p === open && islands[x.object.userData.key].grow > 0.5); });
     return hit ? hit.object.userData.key : null;
   }
-  const setHover = (k) => { if (k === hover) return; if (hover && LBL[hover]) LBL[hover].classList.remove('hot'); hover = k; if (k && LBL[k]) LBL[k].classList.add('hot'); cv.classList.toggle('hot', !!k); needs = true; };
+  // open = 目前冒出小島的主題島；滑到小島上時維持打開，離開後稍等再收回
+  const setHover = (k) => {
+    // 手機直式版面沒有空間放小島，只在寬版（桌機、平板橫向）冒出
+    const want = k && mode === 'wide' ? (parentOf(k) || (k !== 'main' ? k : null)) : null;
+    clearTimeout(closeT);
+    if (want) setOpen(want); else if (open) closeT = setTimeout(() => setOpen(null), 380);
+    if (k === hover) return; if (hover && LBL[hover]) LBL[hover].classList.remove('hot'); hover = k; if (k && LBL[k]) LBL[k].classList.add('hot'); cv.classList.toggle('hot', !!k); needs = true;
+  };
   const cv = renderer.domElement;
-  cv.addEventListener('pointerdown', (e) => { down = { x: e.clientX, rot, drag: false }; });
+  cv.addEventListener('pointerdown', (e) => { down = { x: e.clientX, rot, drag: false, touch: e.pointerType !== 'mouse' }; });
   cv.addEventListener('pointermove', (e) => {
     if (down && (e.buttons || e.pointerType === 'touch')) {
       const dx = e.clientX - down.x;
@@ -426,10 +489,16 @@ window.addEventListener('DOMContentLoaded', () => {
     setHover(pick(e));
   });
   window.addEventListener('pointerup', (e) => {
-    if (down && !down.drag && e.target === cv) { const k = pick(e); const href = k && hrefOf(k); if (href) location.href = href; }
+    if (down && !down.drag && e.target === cv) {
+      const k = pick(e);
+      // 觸控沒有滑過：第一次點主題島先冒出小島，再點一次才進入主題頁
+      if (down.touch && mode === 'wide' && k && k !== 'main' && !parentOf(k) && open !== k) setHover(k);
+      else if (!k) setHover(null);
+      else { const href = hrefOf(k); if (href) location.href = href; }
+    }
     down = null;
   });
-  cv.addEventListener('pointerleave', () => setHover(null));
+  cv.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') setHover(null); });
   Object.entries(LBL).forEach(([k, el]) => {
     el.addEventListener('pointerenter', () => setHover(k));
     el.addEventListener('pointerleave', () => setHover(null));
@@ -454,13 +523,27 @@ window.addEventListener('DOMContentLoaded', () => {
     const t = clock.getElapsedTime(); let moving = !reduce;
     if (camT.distanceTo(desT) > 0.001 || Math.abs(camD - desD) > 0.001) { camT.lerp(desT, reduce ? 1 : 0.08); camD = ease(camD, desD, 0.08); moving = true; }
     camera.position.copy(camT).addScaledVector(dirOf().applyAxisAngle(Y, rot), camD); camera.lookAt(camT); camera.updateMatrixWorld();
+    SAT.forEach((S) => {
+      const want = open === S.parent ? 1 : 0, P = islands[S.parent];
+      // 依序冒出：中間那座先出來
+      const k = reduce ? 1 : (want ? 0.16 - Math.abs(S.idx - 1) * 0.04 : 0.22);
+      if (Math.abs(S.grow - want) > 0.002) { S.grow += (want - S.grow) * k; moving = true; } else S.grow = want;
+      const g = S.grow, sc = Math.max(0.001, g * S.s * (P.s || 1));
+      S.g.visible = g > 0.01; S.g.scale.setScalar(sc);
+      // 從主題島中心往外滑到定位
+      const [bx, bz] = S.base, px = P.g.position.x, pz = P.g.position.z;
+      S.g.position.x = px + (bx - px) * (0.35 + 0.65 * g); S.g.position.z = pz + (bz - pz) * (0.35 + 0.65 * g);
+      const el = LBL[S.key];
+      if (el) { el.style.opacity = String(Math.max(0, (g - 0.55) / 0.45).toFixed(2)); el.classList.toggle('on', g > 0.6); el.tabIndex = g > 0.6 ? 0 : -1; }
+    });
     Object.values(islands).forEach((I) => {
-      const lt = hover === I.key ? (I.key === 'main' ? 0.12 : 0.22) : 0;
+      const act = hover === I.key || (open === I.key);
+      const lt = act ? (I.key === 'main' ? 0.12 : (I.parent ? 0.14 : 0.22)) : 0;
       if (Math.abs(I.lift - lt) > 0.002) { I.lift = ease(I.lift, lt, 0.14); moving = true; } else I.lift = lt;
-      tmp.copy(LAND).lerp(ACC, hover === I.key && I.key !== 'main' ? 0.55 : 0);
+      tmp.copy(LAND).lerp(ACC, act && I.key !== 'main' ? (I.parent ? 0.7 : 0.55) : 0);
       if (Math.abs(I.col.r - tmp.r) + Math.abs(I.col.g - tmp.g) + Math.abs(I.col.b - tmp.b) > 0.002) { I.col.lerp(tmp, reduce ? 1 : 0.12); moving = true; } else I.col.copy(tmp);
       I.top.color.copy(I.col);
-      I.g.position.y = I.lift;
+      I.g.position.y = I.lift + (I.parent ? (islands[I.parent].lift * 0.5 - (1 - I.grow) * 0.4) : 0);
       const u = I.g.userData;
       if (!reduce) {
         if (u.fly) u.fly.position.y = TOP + u.flyH + Math.sin(t * 1.6 + I.phase) * 0.08;
@@ -469,7 +552,8 @@ window.addEventListener('DOMContentLoaded', () => {
       }
       const p = I.g.position, sc = I.s || 1;
       const el = LBL[I.key];
-      if (el) place(el, p.x, p.y + TOP * sc, p.z + (I.key === 'main' ? mainLabelZ() : 1.0) * sc);
+      if (el && I.parent) { if (I.grow > 0.01) place(el, p.x, p.y + TOP * sc, p.z + 0.75 * sc); }
+      else if (el) place(el, p.x, p.y + TOP * sc, p.z + (I.key === 'main' ? mainLabelZ() : 1.0) * sc);
     });
     if (moving || needs) { renderer.render(scene, camera); needs = false; }
   }

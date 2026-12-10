@@ -11,6 +11,10 @@
   combo: { main: 國內一般消費無上限型, backup: 網購指定通路加碼型, tip: 大促檔期的回饋常有活動上限。大額採購拆到兩張卡，比全部押在一張划算。 }
   featured: [example-online-card-review]
   related: [mobile-pay, overseas]
+  islets:
+    - { name: 蝦皮 }
+    - { name: momo }
+    - { name: PChome }
   faq:
     - q: 網購回饋上限用完了怎麼辦？
       a: 改刷沒有上限的主卡。多數網購加碼卡以每月或每期計算上限，下一期會重新計算。
@@ -24,6 +28,10 @@
   combo: { main: 海外一般消費無上限型, backup: 航空哩程聯名卡或地區加碼卡, tip: 海外刷卡一律選當地貨幣結帳。選台幣結帳會多一道動態貨幣轉換（DCC）匯差。 }
   featured: [japan-travel-credit-card]
   related: [online-shopping, transport-fuel]
+  islets:
+    - { name: 日本消費, article: japan-travel-credit-card }
+    - { name: 韓國消費 }
+    - { name: 泰國消費 }
   faq:
     - q: 海外刷卡要選當地貨幣還是台幣？
       a: 選當地貨幣。選台幣結帳屬於動態貨幣轉換（DCC），匯率通常比較差，國外交易服務費也照收。
@@ -37,6 +45,10 @@
   combo: { main: 國內一般消費無上限型, backup: 外送平台回饋型或餐飲通路加碼型, tip: 外送常搭配平台會員方案。先算一個月點幾次，再決定要不要買會員搭配回饋卡。 }
   featured: [food-delivery-credit-card]
   related: [mobile-pay, supermarket]
+  islets:
+    - { name: 外送平台, article: food-delivery-credit-card }
+    - { name: 餐廳用餐 }
+    - { name: 咖啡飲料 }
 - id: department-store
   name: 百貨購物
   order: 4
@@ -46,6 +58,10 @@
     <p>百貨的搭卡方式，是用百貨聯名卡當補位卡，大額家電再看是否有分期零利率；分期前要確認是否有手續費。</p>
   combo: { main: 國內一般消費無上限型, backup: 百貨聯名卡, tip: 週年慶的滿額贈和刷卡回饋通常可以疊加，先算好門檻再結帳。 }
   related: [online-shopping, supermarket]
+  islets:
+    - { name: 週年慶 }
+    - { name: 百貨專櫃 }
+    - { name: Outlet }
 - id: mobile-pay
   name: 行動支付
   order: 5
@@ -56,6 +72,10 @@
   combo: { main: 國內一般消費無上限型, backup: 行動支付綁定型, tip: 電子支付儲值和轉帳多半不算一般消費，綁卡前先看排除項目。 }
   featured: [line-pay-binding-rewards]
   related: [dining-delivery, online-shopping]
+  islets:
+    - { name: LINE Pay, article: line-pay-binding-rewards }
+    - { name: Apple Pay }
+    - { name: 街口支付 }
 - id: supermarket
   name: 超市量販
   order: 6
@@ -66,6 +86,10 @@
   combo: { main: 國內一般消費無上限型, backup: 量販超市聯名卡, tip: 有些會員倉儲賣場只收特定卡別，出門前先確認手上那張能不能用。 }
   featured: [supermarket-credit-card-tips]
   related: [dining-delivery, department-store]
+  islets:
+    - { name: 全聯 }
+    - { name: 家樂福 }
+    - { name: 好市多 }
 - id: transport-fuel
   name: 交通加油
   order: 7
@@ -75,6 +99,10 @@
     <p>交通的搭卡方式，是用加油聯名卡或交通通路加碼型的卡當補位卡；交通卡自動加值多半不計回饋。</p>
   combo: { main: 國內一般消費無上限型, backup: 加油聯名卡或交通通路加碼型, tip: 交通卡自動加值多半不計回饋，通勤族要另外看交通類加碼。 }
   related: [overseas, bills-subscriptions]
+  islets:
+    - { name: 加油 }
+    - { name: 大眾運輸 }
+    - { name: 停車 }
 - id: bills-subscriptions
   name: 繳費訂閱
   order: 8
@@ -84,3 +112,7 @@
     <p>繳費的搭卡方式，是找有明列保費回饋的卡；訂閱服務若以外幣扣款，要把國外交易手續費算進去。</p>
   combo: { main: 國內一般消費無上限型, backup: 保費回饋型或數位訂閱加碼型, tip: 多數卡片繳稅、繳費沒有回饋或回饋較低。不少訂閱以外幣扣款，會被收國外交易手續費。 }
   related: [transport-fuel, online-shopping]
+  islets:
+    - { name: 電信費 }
+    - { name: 影音串流 }
+    - { name: 水電瓦斯 }
