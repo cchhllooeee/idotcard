@@ -345,8 +345,8 @@ tr.expired { opacity: 0.55; }
 .ht-wm .dot { font-weight: 500; font-size: 0.6em; color: var(--muted); margin: 0 0.22em 0 0.14em; }
 .ht-wm .cd { color: var(--brand); letter-spacing: 0.05em; }
 .ht-zh { font-size: clamp(1.9rem, 1.2rem + 2.6vw, 3.1rem); font-weight: 900; letter-spacing: 0.14em; }
-.home-tagline { font-size: 1rem; color: var(--muted); margin: 10px 0 4px; }
-.home-lead { font-size: 0.95rem; color: var(--muted); margin: 0 0 16px; }
+.home-slogan { font-size: clamp(1.2rem, 1rem + 1vw, 1.6rem); font-weight: 800; color: var(--text); margin: 12px 0 4px; line-height: 1.35; }
+.home-tagline { font-size: 1rem; color: var(--muted); margin: 0 0 16px; }
 .home-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .home-search { margin: 0 0 0 auto; max-width: 320px; flex: 1 1 240px; }
 @media (max-width: 760px) { .home-search { margin-left: 0; max-width: none; } }
