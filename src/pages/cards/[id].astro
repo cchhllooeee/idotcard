@@ -6,7 +6,7 @@ import CardSpecTable from '@/components/content/CardSpecTable.astro';
 import Faq from '@/components/content/Faq.astro';
 import Disclosure from '@/components/content/Disclosure.astro';
 import LinkList from '@/components/layout/LinkList.astro';
-import { displayDate, isOfferActive, mentionsOf } from '@/lib/content';
+import { displayDate, feeShort, isOfferActive, mentionsOf, topRate } from '@/lib/content';
 import { bankNode, creditCardNode, faqNode, graph, webPageNode } from '@/lib/seo';
 import { RESERVED_CARD_IDS, url } from '@/lib/urls';
 
@@ -36,6 +36,10 @@ const crumbs = [
   { name: d.name, href: path },
 ];
 const title = `${d.name}：回饋、年費與適合族群`;
+const NETWORK: Record<string, string> = { visa: 'VISA', mastercard: 'Mastercard', jcb: 'JCB', amex: 'AMEX', unionpay: '銀聯' };
+const top = topRate(d);
+// 官方申辦頁用 nofollow；合作導購連結才標 sponsored
+const applyRel = d.sponsored ? 'sponsored noopener' : 'nofollow noopener';
 const description = `${d.summary} 整理${d.name}的回饋上限、年費條件、進行中優惠與權益變動紀錄。`.slice(0, 155);
 const jsonLd = graph(site, [
   ...webPageNode(site, { path, title, description, crumbs, dateModified: d.updatedAt }),
@@ -47,13 +51,40 @@ const jsonLd = graph(site, [
 
 <BaseLayout {title} {description} {path} {crumbs} {jsonLd} updatedAt={d.updatedAt} searchable>
   <article>
-    <h1>{d.name}</h1>
-    {d.status === 'discontinued' && <p class="notice">這張卡已停發，以下資料僅供既有持卡人參考。</p>}
+    <header class="card-hero">
+      <div class:list={['card-hero-art', d.cardImage?.orientation]}>
+        {d.cardImage ? (
+          <img src={d.cardImage.src} alt={d.cardImage.alt} width={d.cardImage.width} height={d.cardImage.height} loading="eager" fetchpriority="high" decoding="async" />
+        ) : (
+          <div class="card-mock" style={`--from:${d.art?.from ?? '#3a2f2c'};--to:${d.art?.to ?? '#1b1513'}`} role="img" aria-label={`${d.name}卡面示意`}>
+            <span>{bank.data.shortName}</span><i></i><b>{d.aliases[0] ?? d.name}</b>
+          </div>
+        )}
+      </div>
+      <div class="card-hero-body">
+        <p class="card-hero-bank"><a href={url.bank(bank.id)}>{bank.data.name}</a></p>
+        <h1>{d.name}</h1>
+        {d.status === 'discontinued' && <p class="notice">這張卡已停發，以下資料僅供既有持卡人參考。</p>}
+        <ul class="card-hero-facts">
+          <li><b>{top.ratePercent}%</b><span>最高回饋・{top.label}</span></li>
+          <li><b>{d.annualFee.amount === undefined ? d.annualFee.waiver.split(/[；;，,]/)[0] : feeShort(d)}</b><span>年費</span></li>
+          <li><b>{d.networks.map((n) => NETWORK[n]).join('・')}</b><span>卡別</span></li>
+        </ul>
+        {d.status !== 'discontinued' && (
+          <div class="card-hero-cta">
+            {d.applyUrl
+              ? <a class="btn cta-apply" href={d.applyUrl} rel={applyRel} target="_blank">立即申辦<span aria-hidden="true">↗</span></a>
+              : <a class="btn cta-apply" href={d.officialUrl} rel="nofollow noopener" target="_blank">前往官網了解<span aria-hidden="true">↗</span></a>}
+            <a class="btn ghost" href="#spec">看完整規格</a>
+          </div>
+        )}
+        <p class="muted small card-hero-note">{d.applyUrl ? `點「立即申辦」會前往${bank.data.shortName}官網，核卡與回饋以銀行公告為準。` : '回饋與核卡以銀行公告為準。'}資料核對日期 {displayDate(d.checkedAt)}</p>
+      </div>
+    </header>
     <Summary text={d.summary} label="一句話結論" />
-    <p class="muted small">發卡銀行 <a href={url.bank(bank.id)}>{bank.data.name}</a>｜資料核對日期 {displayDate(d.checkedAt)}</p>
     <Disclosure sponsored={d.sponsored} />
 
-    <h2>{d.name}的核心規格</h2>
+    <h2 id="spec">{d.name}的核心規格</h2>
     <CardSpecTable card={card} />
 
     <h2>{d.name}適合誰？</h2>
@@ -89,8 +120,43 @@ const jsonLd = graph(site, [
 
     <section>
       <h2>官方資料、回饋面向與主題</h2>
-      <p><a href={d.officialUrl} rel="nofollow noopener" target="_blank">{bank.data.shortName}官方權益頁</a>{d.applyUrl && <>｜<a href={d.applyUrl} rel="sponsored noopener" target="_blank">線上申辦</a></>}</p>
+      <p><a href={d.officialUrl} rel="nofollow noopener" target="_blank">{bank.data.shortName}官方權益頁</a>{d.applyUrl && <>｜<a href={d.applyUrl} rel={applyRel} target="_blank">線上申辦</a></>}</p>
       <p>{topics.map((t) => <a href={url.topic(t.id)} class="badge">{t.data.name}島</a>)}{themes.map((t) => <a href={url.theme(t.id)} class="badge">{t.data.name}</a>)}</p>
     </section>
   </article>
 </BaseLayout>
+
+<style>
+  .card-hero { display: grid; grid-template-columns: auto 1fr; gap: 32px; align-items: center; margin: 4px 0 20px; padding: 28px 32px; border-radius: 24px; background: radial-gradient(120% 140% at 0% 0%, var(--accent-soft), var(--surface) 55%, var(--bg)); border: 1px solid var(--line); }
+  .card-hero-art { display: grid; place-items: center; perspective: 900px; }
+  .card-hero-art img, .card-mock { display: block; border-radius: 16px; box-shadow: 0 18px 36px rgb(58 47 44 / 22%), 0 4px 10px rgb(58 47 44 / 12%); transform: rotate(-4deg); transition: transform 0.35s ease; }
+  .card-hero-art.portrait img { width: auto; height: 280px; }
+  .card-hero-art:not(.portrait) img { width: 300px; height: auto; }
+  .card-hero:hover .card-hero-art img, .card-hero:hover .card-mock { transform: rotate(0deg) translateY(-4px); }
+  .card-mock { width: 280px; aspect-ratio: 1.586; padding: 18px 20px; color: #fff; background: linear-gradient(135deg, var(--from), var(--to)); display: flex; flex-direction: column; justify-content: space-between; }
+  .card-mock span { font-size: 0.85rem; font-weight: 700; opacity: 0.9; }
+  .card-mock i { width: 40px; height: 30px; border-radius: 6px; background: linear-gradient(135deg, #f6d98b, #c9a24a); }
+  .card-mock b { font-size: 1.15rem; letter-spacing: 0.04em; }
+  .card-hero-bank { margin: 0 0 4px; font-size: 0.9rem; font-weight: 700; }
+  .card-hero-bank a { color: var(--muted); text-decoration: none; }
+  .card-hero h1 { margin: 0 0 14px; }
+  .card-hero-facts { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; padding: 0; margin: 0 0 18px; }
+  .card-hero-facts li { display: flex; flex-direction: column; gap: 2px; padding: 8px 14px; border-radius: 14px; background: var(--bg); border: 1px solid var(--line); min-width: 96px; }
+  .card-hero-facts b { font-size: 1.1rem; color: var(--text); line-height: 1.2; }
+  .card-hero-facts li:first-child b { font-size: 1.35rem; color: var(--accent); }
+  .card-hero-facts span { font-size: 0.78rem; color: var(--muted); }
+  .card-hero-cta { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+  .cta-apply { padding: 13px 30px; font-size: 1.05rem; font-weight: 800; box-shadow: 0 4px 0 var(--accent-ink); transition: transform 0.15s, box-shadow 0.15s, background 0.15s; }
+  .cta-apply:hover { transform: translateY(-2px); box-shadow: 0 6px 0 var(--accent-ink); }
+  .cta-apply:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--accent-ink); }
+  .card-hero-cta .ghost { padding: 13px 22px; font-size: 1rem; background: var(--bg); }
+  .card-hero-note { margin: 0; }
+  @media (max-width: 640px) {
+    .card-hero { grid-template-columns: 1fr; gap: 20px; padding: 24px 18px; text-align: center; }
+    .card-hero-art.portrait img { height: 220px; }
+    .card-hero-art:not(.portrait) img, .card-mock { width: 240px; }
+    .card-hero-facts, .card-hero-cta { justify-content: center; }
+    .cta-apply { flex: 1 1 100%; justify-content: center; }
+  }
+  @media (prefers-reduced-motion: reduce) { .card-hero-art img, .card-mock, .cta-apply { transition: none; } }
+</style>

@@ -23,6 +23,9 @@ topics: [overseas]
 themes: [digital]
 similar: [ctbc-uniopen, fubon-j]
 officialUrl: https://www.taishinbank.com.tw/TSB/personal/credit/intro/overview/cg047/card001/
+# 申辦連結取自官網卡片頁「立即申辦」按鈕（2026-12-10 核對）
+applyUrl: https://www.taishinbank.com.tw/eServiceA/CreditCardAP/apply/index.jsp?pc=634
+cardImage: { src: /images/cards/taishin-richart.png, alt: 台新 Richart 卡卡面（JCB 直式銀色卡面）, width: 639, height: 1011, orientation: portrait }
 art: { from: '#1f2a44', to: '#0a0f1c' }
 checkedAt: 2026-11-19
 updatedAt: 2026-11-19

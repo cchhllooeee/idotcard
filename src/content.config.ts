@@ -171,11 +171,13 @@ const cards = defineCollection({
     themes: z.array(reference('themes')).default([]),
     similar: z.array(reference('cards')).default([]),
     officialUrl: z.url(),
-    /** 有合作導購連結時，連結會加 rel="sponsored" 並顯示揭露 */
+    /** 銀行官方的線上申辦頁（卡片頁「立即申辦」按鈕）。有合作導購時另設 sponsored: true，連結會加 rel="sponsored" 並顯示揭露 */
     applyUrl: z.url().optional(),
     sponsored: z.boolean().default(false),
     /** 卡面示意圖的漸層色（沒有官方卡面圖時使用） */
     art: z.object({ from: z.string(), to: z.string() }).optional(),
+    /** 官方卡面圖，放在 public/images/cards/；直式卡 orientation: portrait */
+    cardImage: z.object({ src: z.string().startsWith('/images/cards/'), alt: z.string(), width: z.number().int(), height: z.number().int(), orientation: z.enum(['landscape', 'portrait']).default('landscape') }).optional(),
     faq: z.array(faqItem).default([]),
     changelog: z.array(z.object({ date: z.coerce.date(), change: z.string() })).default([]),
     /** 最後一次對照官方資料的日期（≤ 90 天） */
